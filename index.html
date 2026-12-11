@@ -111,7 +111,6 @@
   <div class="row">Anime accompagnate <b id="souls">0</b></div>
   <div class="row"><span class="luce">✦ Luce <b id="luce">0</b></span><span class="ombra">◆ Ombra <b id="ombra">0</b></span></div>
   <div class="row" id="pathRow"></div>
-  <div class="row">Sospetto del Cielo <div class="bar"><i id="sosp"></i></div></div>
   <div id="plagueRow" class="hidden"></div>
   <div id="helpers"></div>
   <div id="dying"></div>
@@ -141,7 +140,7 @@
       <li><b>Platform</b>: salta sui tetti e sui balconi; ai palazzi alti si sale dai balconcini sulla facciata. Salti con <kbd>↑</kbd>; tienilo premuto mentre cadi per <b>planare</b>. Attenta ai canali e ai <b>diavoletti</b>: saltagli in testa o colpiscili con la <b>spada d'argento</b> (<kbd>Z</kbd>, premi due volte per la combo).</li>
       <li><b>Ritmo</b>: un nuovo morente circa ogni minuto, e hai tra 80 e 110 secondi per raggiungerlo. Due morti non cadono mai a meno di 20 secondi l'una dall'altra.</li>
       <li><b>Giudizio</b>: quando arrivi, la morte si avvicina più in fretta. Poi leggi la vita, cioè <span style="color:#d9765f">peccati</span> e <span style="color:var(--gold)">opere pie</span>, e scegli Paradiso, Purgatorio o Inferno. Nessuno ti dice quanto pesano: conta il peccato, conta come e quante volte, e contano le ultime parole.</li>
-      <li>Se salvi un dannato il Cielo riempie la città di nuove anime-barriera. Se condanni un giusto cresce il sospetto del Cielo, e al massimo conta come un richiamo. Nel primo caso guadagni <b class="luce">Luce</b>, nel secondo <b class="ombra">Ombra</b>.</li>
+      <li>Se salvi un dannato il Cielo riempie la città di nuove anime-barriera. Se condanni un giusto, nessuno lassù se ne accorge. Nel primo caso guadagni <b class="luce">Luce</b>, nel secondo <b class="ombra">Ombra</b>.</li>
       <li><b>Carriera</b>: a 10, 25 e 50 sentenze giuste vieni promossa e si aprono nuove vie della città. A 99 arriva la missione finale: <b>la peste</b>, cinque morti tutte insieme. Con due richiami puoi comprare un'indulgenza all'<b>Ufficio Indulgenze</b> in Via dei Sospiri: 30 sentenze giuste per un richiamo.</li>
       <li><b>Luce</b>: con 20 puoi salvare una vita invece di giudicarla. <b>Ombra</b>: con 10 puoi rendere schiava un'anima, che diventa un angelo della morte al tuo servizio per 666 secondi. Entrambe cambiano per sempre il quartiere in cui le usi.</li>
       <li><b>Pausa</b>: <kbd>P</kbd> o <kbd>Esc</kbd>. Su telefono ci sono i tasti a schermo.</li>
@@ -376,7 +375,7 @@ let S=null,P=null,dying=[],effects=[],keys={};
 const CARRIERA=['souls','luce','ombra','giusti','miseri','ire','turni','rank','benedetti','dannati','indulgenze','pesteVinta','amato'];
 function resetGame(carry){
   P=null; dying=[]; effects=[]; keys={}; judging=null; dlg=null;   // niente stato rimasto dalla partita precedente
-  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,sosp:0,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0,
+  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0,
      rank:0,benedetti:0,dannati:0,indulgenze:0,pesteVinta:false,amato:null,peste:null,helpers:[],ending:null};
   if(carry) for(const k of CARRIERA) S[k]=carry[k]??S[k];
   genWorld();
@@ -589,9 +588,9 @@ function judge(dest){
   S.souls++; const v=verdictFor(d), delta=v.dest-dest;
   if(delta===0 && v.forced==='blessed'){ S.benedetti++; toast(`Un'anima della via benedetta sale in Paradiso. (${S.benedetti}/${BENEDETTI_FINE})`); }
   else if(delta===0 && v.forced==='infernal'){ S.dannati++; toast('La via infernale reclama la sua anima.'); }
-  else if(delta===0){ S.giusti++; S.sosp=Math.max(0,S.sosp-15); toast('Sentenza giusta. Il Cielo approva in silenzio.'); }
+  else if(delta===0){ S.giusti++; toast('Sentenza giusta. Il Cielo approva in silenzio.'); }
   else if(delta>0){ S.miseri++; S.luce+=delta; const open=STREETS.filter((_,i)=>unlocked(i)); for(let k=0;k<delta;k++) addBarrier(pick(open)); toast(`Misericordia per chi non la meritava. +${delta} Luce · il Cielo ti mette alla prova: nuove anime-barriera in città.`); }
-  else { S.ire++; S.ombra-=delta; S.sosp+=20*(-delta); toast(`Hai condannato un'anima migliore del suo destino. +${-delta} Ombra · il sospetto cresce.`); }
+  else { S.ire++; S.ombra-=delta; toast(`Hai condannato un'anima migliore del suo destino. +${-delta} Ombra.`); }
   if(d.plague){ S.peste.left--; if(delta===0) S.peste.ok++; else S.peste.fail=true; }
   updateHUD(); checkProgress();
 }
@@ -636,7 +635,6 @@ const infernali=()=>STREETS.filter(s=>s.infernal).length;
 // dopo ogni evento si controlla cosa succede, un evento alla volta
 function checkProgress(){
   if(S.mode==='ending') return;
-  if(S.sosp>=100){ S.sosp=0; strike('sosp'); return; }
   if(S.benedetti>=BENEDETTI_FINE){ finaleFerie(); return; }
   if(infernali()>=INFERNALI_FINE){ finaleSindaco(); return; }
   if(S.peste && S.peste.left<=0){
@@ -689,8 +687,7 @@ function strike(kind,d){
   S.strikes++; updateHUD();
   const nm=d?d.life.nome:'', solo=d&&d.life.f?'sola':'solo', via=d?STREETS[d.street].name:'';
   let lines;
-  if(S.strikes>=3) lines=[kind==='late'?['Raziel',`${nm}, in ${via}. Di nuovo un'anima ${solo} nel buio, e di nuovo sono sceso io.`]:['Raziel','Le tue sentenze odorano di zolfo fin lassù.'],...FINALE];
-  else if(kind==='sosp') lines=[['Raziel','Ho letto i registri delle tue sentenze. Odorano di zolfo.'],['Raziel','Lo conto come un richiamo. E smettila di sorridere.'],['Azaria','Non sorridevo. Era una smorfia di dolore.']];
+  if(S.strikes>=3) lines=[['Raziel',`${nm}, in ${via}. Di nuovo un'anima ${solo} nel buio, e di nuovo sono sceso io.`],...FINALE];
   else if(S.strikes===1) lines=[['Raziel',`${nm} ha aspettato da ${solo} nel buio, in ${via}. Sono sceso io. Non farmi scendere di nuovo, Azaria.`],['Azaria','Ho preso l\'incrocio sbagliato.']];
   else lines=[['Raziel',`Seconda volta. ${nm}, in ${via}. Lassù cominciano a fare domande, e io comincio a non avere risposte.`],['Azaria','Dì loro che stavo saltando sui tetti per arrivare.'],['Raziel','Lo dirò. Non ci crederanno.'],
     ['Raziel','Se vuoi rimediare, in Via dei Sospiri c\'è l\'Ufficio Indulgenze. Costa caro.']];
@@ -712,7 +709,7 @@ function finaleFerie(){
   const A=S.amato||{nome:'qualcuno',f:false}, a=A.nome.split(' ')[0];
   showDialog([['Raziel',`Cinquanta anime in Paradiso senza passare dal giudizio. Lassù vogliono sapere perché.`],['Azaria',`Per ${a}. Ogni volta che passavo per la sua via, mi aspettava.`],
     [A.nome,`Ti aspettavo, sì. Mi hai salvat${oa(A.f,'o','a')} la vita: il minimo era guardarti passare.`],['Raziel','Siete… innamorati?'],
-    ['Azaria','Prendo le ferie arretrate. Duemila anni.'],['Raziel','E che cosa farete, per duemila anni?'],
+    ['Azaria','Prendo le ferie. Quindici giorni.'],['Raziel','E che cosa farete, per quindici giorni?'],
     [A.nome,'C\'è un cartone animato su un albergo all\'inferno. Lo guardiamo dall\'inizio.'],['Raziel','Un albergo… all\'Inferno.'],['Azaria','Fidati. Ha delle canzoni bellissime.']],()=>showEnding('ferie'));
 }
 function finaleSindaco(){
@@ -725,19 +722,19 @@ const ENDINGS={
     lines:['Lucifero sbadiglia. Il ghiaccio trema.','Lucifero conta i dannati. Di nuovo. Sono sempre tre.','Lucifero ti chiede se conosci un indovinello nuovo. Non lo conosci.','Lucifero sbatte le ali. Il vento gela il Cocito. Di nuovo.','Lucifero sospira: «Anche tu qui per tre secoli?»','Lucifero prova a fischiettare. Non ci riesce: ha la bocca piena.','Qui non ci sono incroci. Solo ghiaccio.']},
   podesta:{title:'PODESTÀ (CON RISERVA)',sub:'Paradiso, Cielo del Sole · Facoltà di Teologia · studentessa fuori corso, giorno {day} di {tot}',years:999,btn:'Prossimo appello tra',light:false,
     lines:['San Tommaso ha aggiunto un capitolo alla Summa. Fa parte del programma.','Beatrice ti presta gli appunti. Sono in terzine.','Hai sottolineato la prima pagina. Mancano 998 anni.','Dante si è iscritto al tuo stesso corso. Fa domande. Tante.','Il programma d\'esame è stato aggiornato: ora comprende anche il Purgatorio.','Raziel ti scrive: «Studi?» Rispondi: «Sì.» Non è vero.','In biblioteca il silenzio è eterno. Letteralmente.']},
-  ferie:{title:'FERIE',sub:'Divano, nessun cerchio in particolare · episodio {day} di {tot}',years:2000,btn:'Rientro in servizio tra',light:true,
+  ferie:{title:'FERIE',sub:'Divano, nessun cerchio in particolare · episodio {day} di {tot}',days:15,btn:'Rientro in servizio tra',light:true,
     lines:['Episodio 4. Azaria tifa per i demoni.','{a} piange alla canzone. Di nuovo.','Raziel scrive: «Avete finito?» Nessuno risponde.','Il cartone è stato rinnovato per un\'altra stagione.','{a} chiede se all\'Inferno gli alberghi sono così. Azaria non risponde.','Popcorn. Ali piegate. Nessun ultimo respiro.']},
   sindaco:{title:'SINDACO',sub:'Palazzo del Comune · giorno {day} del mandato di {tot}',years:5,btn:'Prossime elezioni tra',light:true,
     lines:['Prima ordinanza: gli incroci si pagano.','Lucifero manda un telegramma di congratulazioni dal ghiaccio.','Riunione di giunta alle sette. Del mattino. Ogni mattino.','I diavoletti chiedono il posto fisso.','Ti mancano le ali. Prendi la carrozza comunale.','Sondaggio: gradimento al 666 per cento.']},
 };
-const ENDINGS_BACK={giudecca:'Tre secoli dopo',podesta:'Novecentonovantanove anni dopo. Bocciata',ferie:'Le ferie sono finite',sindaco:'Il mandato è scaduto'};
+const ENDINGS_BACK={giudecca:'Tre secoli dopo',podesta:'Novecentonovantanove anni dopo. Bocciata',ferie:'Quindici giorni dopo, le ferie sono finite',sindaco:'Il mandato è scaduto'};
 let luciTimer=null, endT0=0, endStart=null, endEnd=null;
 function showEnding(key){
   const E=ENDINGS[key]; S.mode='ending'; S.ending=key; if(key==='giudecca') S.turni++;
   endT0=performance.now()/1000; setTouch(false);
-  endStart=new Date(); endEnd=new Date(endStart); endEnd.setFullYear(endEnd.getFullYear()+E.years);
+  endStart=new Date(); endEnd=new Date(endStart); if(E.days) endEnd.setDate(endEnd.getDate()+E.days); else endEnd.setFullYear(endEnd.getFullYear()+E.years);
   ['hud','powers','help','pauseBtn','judge','dialog','ask'].forEach(i=>$(i).classList.add('hidden')); $('toasts').innerHTML='';
-  const tot=Math.round(E.years*365.25).toLocaleString('it-IT');
+  const tot=(E.days||Math.round(E.years*365.25)).toLocaleString('it-IT');
   $('endTitle').textContent=E.title; $('endSub').innerHTML=E.sub.replace('{day}','<span id="day">1</span>').replace('{tot}',tot);
   $('endBtnLbl').textContent=E.btn; const rb=$('restartBtn'); rb.disabled=true; rb.style.cssText='cursor:not-allowed;opacity:.75';
   $('endcard').classList.toggle('light',E.light); $('luciline').style.color=E.light?'#e8e0d4':'#2a3644';
@@ -757,7 +754,7 @@ function updateCountdown(){
   let y=endEnd.getFullYear()-now.getFullYear(); const ref=new Date(now); ref.setFullYear(now.getFullYear()+y); if(ref>endEnd){ y--; ref.setFullYear(now.getFullYear()+y); }
   let ms=endEnd-ref; const d=Math.floor(ms/864e5); ms-=d*864e5; const hh=Math.floor(ms/36e5), mm=Math.floor(ms%36e5/6e4), ss=Math.floor(ms%6e4/1e3);
   const pad=n=>String(n).padStart(2,'0');
-  $('countdown').textContent=`${y} anni, ${d} giorni, ${pad(hh)}:${pad(mm)}:${pad(ss)}`;
+  $('countdown').textContent=`${y?y+(y===1?' anno, ':' anni, '):''}${d} ${d===1?'giorno':'giorni'}, ${pad(hh)}:${pad(mm)}:${pad(ss)}`;
 }
 
 /* ---------------- HUD ---------------- */
@@ -766,7 +763,6 @@ function updateHUD(){
   $('streetName').textContent='⌖ '+STREETS[S.street].name;
   $('strikes').innerHTML=[0,1,2].map(i=>`<span class="mark ${i<S.strikes?'on':''}">✦</span>`).join('');
   $('souls').textContent=S.souls; $('luce').textContent=S.luce; $('ombra').textContent=S.ombra;
-  $('sosp').style.width=Math.min(100,S.sosp)+'%';
   $('rankTitle').textContent='· '+RANKS[S.rank].name.toLowerCase()+' della morte';
   const next=RANKS[S.rank+1];
   $('giusti').textContent=S.giusti+(next?` / ${next.at}`:S.pesteVinta?'':` / ${PESTE_AT}`);
