@@ -2,14 +2,14 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>L'Angelo della Morte — platform</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
   :root{--ink:#dfe6ee;--dim:#8c97a8;--gold:#e8c97a;--azure:#a9cdf0;--crimson:#c4493a;--panel:rgba(10,14,24,.74);--line:rgba(180,195,215,.18)}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#0a0d14;overflow:hidden;color:var(--ink);font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif}
+  html,body{margin:0;height:100%;background:#0a0d14;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;color:var(--ink);font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif}
   canvas{display:block}
   .panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(3px);border-radius:3px}
   #hud{position:fixed;top:12px;left:14px;padding:10px 14px;min-width:225px;font-size:15px;line-height:1.45}
@@ -70,6 +70,26 @@
   #endcard .sub{font-style:italic;font-size:19px;margin:4px 0 10px}
   #endcard .stats{font-size:17px}
   #endcard button{color:#1e2a38;border-color:rgba(30,42,56,.35);background:rgba(255,255,255,.35);margin-top:12px}
+  .covered{color:#5d6576;letter-spacing:.1em}
+  #pauseBtn{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:8;padding:6px 16px;font-size:16px}
+  #touch{position:fixed;inset:auto 0 0 0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));pointer-events:none;z-index:7}
+  #touch .tpad{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+  #touch button{width:64px;height:64px;border-radius:50%;padding:0;font-size:24px;background:rgba(20,26,40,.55);border:1px solid rgba(200,215,235,.28);color:var(--ink);touch-action:none;letter-spacing:0}
+  #touch button.on{background:rgba(169,205,240,.3)}
+  #touch button.big{width:78px;height:78px;font-size:28px}
+  #touch button small{font-size:13px;letter-spacing:.08em}
+  #rotate{position:fixed;inset:0;z-index:20;background:#0a0d14;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;font-style:italic;text-align:center;padding:30px}
+  #rotate b{font-size:46px;font-style:normal;margin-bottom:10px}
+  body.touch #help,body.touch #powers{display:none!important}
+  @media (max-height:520px){
+    #hud{top:8px;left:8px;padding:6px 10px;min-width:0;font-size:13px;line-height:1.3}
+    #hud .title{font-size:15px} #dying .d{font-size:12.5px}
+    .bar{width:70px}
+    .card{padding:14px 20px} .card h1{font-size:28px} .card h2{font-size:22px} .card p,.card li{font-size:15.5px}
+    .cols li{font-size:14.5px} #dialog{bottom:auto;top:10px} #dialog .txt{font-size:17px}
+    #toasts{top:60px} .toast{font-size:14px}
+    #pauseBtn{top:8px}
+  }
   #luciline{position:fixed;bottom:36px;left:50%;transform:translateX(-50%);font-style:italic;font-size:20px;color:#2a3644;z-index:9;transition:opacity .6s;white-space:nowrap}
 </style>
 </head>
@@ -81,7 +101,7 @@
   <div class="row"><span class="street" id="streetName"></span></div>
   <div class="row">Richiami di Raziel <span id="strikes"></span></div>
   <div class="row">Anime accompagnate <b id="souls">0</b></div>
-  <div class="row"><span class="luce">✦ Luce <b id="luce">0</b></span><span class="ombra">◆ Ombra <b id="ombra">0</b></span></div>
+  <div class="row covered" title="Ancora non sai a cosa servono"><span>✦ Luce <b>▮▮</b></span><span>◆ Ombra <b>▮▮</b></span></div>
   <div class="row">Sospetto del Cielo <div class="bar"><i id="sosp"></i></div></div>
   <div id="dying"></div>
 </div>
@@ -89,22 +109,30 @@
   <div class="pw" id="pw-sword"><b>Spada d'argento</b><small>[Z] fendente · premi due volte per la combo</small></div>
   <div class="pw" id="pw-glide"><b>Planata</b><small>tieni premuto ↑ mentre cadi</small></div>
 </div>
-<div id="help" class="panel hidden">← → muoviti · ↑ salta (tienilo premuto per planare) · Z spada · X entra nel portale · ↓ scendi dai balconi</div>
+<div id="help" class="panel hidden">← → muoviti · ↑ salta (tienilo premuto per planare) · Z spada · X entra nell'arco · ↓ scendi dai balconi · P pausa</div>
+<button id="pauseBtn" class="panel hidden" aria-label="Pausa">❚❚</button>
+<div id="touch" class="hidden">
+  <div class="tpad"><button data-k="ArrowLeft" aria-label="Sinistra">◀</button><button data-k="ArrowDown" aria-label="Scendi">▼</button><button data-k="ArrowRight" aria-label="Destra">▶</button></div>
+  <div class="tpad"><button data-k="KeyX" aria-label="Arco"><small>ARCO</small></button><button data-k="KeyZ" aria-label="Spada">⚔</button><button data-k="ArrowUp" class="big" aria-label="Salta">▲</button></div>
+</div>
+<div id="pause" class="overlay hidden"><div class="card" style="text-align:center;width:min(420px,92vw)"><h2>Pausa</h2><div class="sub">Anche la morte, ogni tanto, aspetta.</div><div class="choices"><button id="resumeBtn">Riprendi</button></div><div class="hint">P o Esc per riprendere</div></div></div>
+<div id="rotate" class="hidden"><b>⟲</b>Gira il telefono in orizzontale.<br>La città è lunga.</div>
 <div id="toasts"></div>
 
 <div id="intro" class="overlay">
   <div class="card">
     <h1>L'Angelo della Morte</h1>
-    <div class="sub">bozza platform · sei vie, tanti incroci, poco tempo</div>
+    <div class="sub">bozza platform · nove vie, tanti incroci, poco tempo</div>
     <p>Sei <b>Azaria</b>. La città è una rete di vie collegate da archi. Qualcuno sta per morire in una di queste vie, e devi essere lì al suo ultimo respiro. Se arrivi tardi scende l'Arcangelo <b>Raziel</b> e prende nota. Al terzo richiamo sei licenziata.</p>
     <ul>
-      <li><b>Incroci</b>: sotto ogni arco c'è un'insegna con il nome della via e quante anime ci aspettano. Premi <kbd>X</kbd> per prenderla. In basso a destra c'è la mappa.</li>
+      <li><b>Incroci</b>: sotto ogni arco c'è un'insegna con il nome della via e quante anime ci aspettano. Premi <kbd>X</kbd> per prenderla. Nell'angolo c'è la mappa.</li>
       <li><b>Anime-barriera</b>: colonne di anime in pena che sbarrano la via fino al cielo. Non si saltano e non si attraversano: vanno abbattute con la spada (3 colpi). Dopo un po' si riformano.</li>
-      <li><b>Platform</b>: salta sui tetti e sui balconi. Salti con <kbd>↑</kbd>; tienilo premuto mentre cadi per <b>planare</b>. Attenta ai canali e ai <b>diavoletti</b>: saltagli in testa o colpiscili con la <b>spada d'argento</b> (<kbd>Z</kbd>, premi due volte per la combo).</li>
-      <li><b>Ritmo</b>: un nuovo morente circa ogni minuto, e hai tra 60 e 90 secondi per raggiungerlo. Due morti non cadono mai a meno di 20 secondi l'una dall'altra.</li>
-      <li><b>Giudizio</b>: quando arrivi, la morte si avvicina più in fretta. Poi leggi la vita, cioè <span style="color:#d9765f">peccati</span> e <span style="color:var(--gold)">opere pie</span>, e scegli Paradiso, Purgatorio o Inferno.</li>
-      <li>Se salvi un dannato guadagni <b class="luce">Luce</b>, ma il Cielo riempie la città di nuove anime-barriera. Se condanni un giusto guadagni <b class="ombra">Ombra</b>, ma cresce il sospetto del Cielo, e al massimo conta come un richiamo.</li>
-      <li><b>Game over</b>: tre secoli di guardia a Lucifero. Per davvero.</li>
+      <li><b>Platform</b>: salta sui tetti e sui balconi; ai palazzi alti si sale dai balconcini sulla facciata. Salti con <kbd>↑</kbd>; tienilo premuto mentre cadi per <b>planare</b>. Attenta ai canali e ai <b>diavoletti</b>: saltagli in testa o colpiscili con la <b>spada d'argento</b> (<kbd>Z</kbd>, premi due volte per la combo).</li>
+      <li><b>Ritmo</b>: un nuovo morente circa ogni minuto, e hai tra 80 e 110 secondi per raggiungerlo. Due morti non cadono mai a meno di 20 secondi l'una dall'altra.</li>
+      <li><b>Giudizio</b>: quando arrivi, la morte si avvicina più in fretta. Poi leggi la vita, cioè <span style="color:#d9765f">peccati</span> e <span style="color:var(--gold)">opere pie</span>, e scegli Paradiso, Purgatorio o Inferno. Nessuno ti dice quanto pesano: conta il peccato, conta come e quante volte, e contano le ultime parole.</li>
+      <li>Se salvi un dannato il Cielo riempie la città di nuove anime-barriera. Se condanni un giusto cresce il sospetto del Cielo, e al massimo conta come un richiamo. In entrambi i casi qualcosa cambia anche in te: <b class="luce">Luce</b> e <b class="ombra">Ombra</b>. A cosa servano, lo scoprirai.</li>
+      <li><b>Pausa</b>: <kbd>P</kbd> o <kbd>Esc</kbd>. Su telefono ci sono i tasti a schermo.</li>
+      <li><b>Game over</b>: tre secoli di guardia a Lucifero. Per davvero. Chi resiste li ritrova al ritorno, i suoi punteggi; chi ricarica la pagina ricomincia da zero.</li>
     </ul>
     <div class="choices"><button id="startBtn">Scendi in città</button></div>
   </div>
@@ -115,10 +143,9 @@
     <h2 id="jName"></h2>
     <div class="sub" id="jSub"></div>
     <div class="quote" id="jLast"></div>
-    <div class="scale"><div class="w" id="jW"></div><div class="s" id="jS"></div></div>
     <div class="cols">
-      <div class="works"><h3 id="jWorksN"></h3><ul id="jWorks"></ul></div>
-      <div class="sins"><h3 id="jSinsN"></h3><ul id="jSins"></ul></div>
+      <div class="works"><h3>Opere pie</h3><ul id="jWorks"></ul></div>
+      <div class="sins"><h3>Peccati</h3><ul id="jSins"></ul></div>
     </div>
     <div class="choices">
       <button class="c-par" data-d="0">1 · Paradiso</button>
@@ -129,12 +156,13 @@
   </div>
 </div>
 
-<div id="dialog" class="panel hidden"><div class="who" id="dWho"></div><div class="txt" id="dTxt"></div><div class="next">▸ clicca o premi Invio</div></div>
+<div id="dialog" class="panel hidden"><div class="who" id="dWho"></div><div class="txt" id="dTxt"></div><div class="next" id="dNext">▸ clicca o premi Invio</div></div>
 <div id="endcard" class="hidden">
   <h1>GIUDECCA</h1>
   <div class="sub">Cocito, nona cerchia · turno di guardia: giorno <span id="day">1</span> di 109.575</div>
   <div class="stats" id="endStats"></div>
   <button id="restartBtn" disabled style="cursor:not-allowed;opacity:.75">Potrai ricominciare tra <span id="countdown">300 anni</span></button>
+  <div class="sub" style="font-size:15px;margin-top:8px">Se resisti, al ritorno ritroverai i tuoi punteggi. Se ricarichi la pagina, il Cielo dimentica tutto.</div>
 </div>
 <div id="luciline" class="hidden"></div>
 
@@ -151,36 +179,94 @@ const LH=720, GY=600;            // altezza del livello, quota della strada
 const PW=24, PH=64;              // hitbox di Azaria
 let W,H,DPR,SC,VW,camX=0,paper,fogL=[],ash=[];
 
-/* ---------------- VITE ---------------- */
-const NOMI_M=['Bartolomeo','Gennaro','Ettore','Ludovico','Amedeo','Ottavio','Cosimo','Tommaso','Fabrizio','Ignazio','Saverio','Michele','Anselmo','Rinaldo'];
-const NOMI_F=['Assunta','Lucrezia','Teresa','Ginevra','Filomena','Ottavia','Caterina','Benedetta','Rosalia','Agnese','Bianca','Elvira','Costanza','Iolanda'];
-const COGNOMI=['Spadaro','Ferri','Malaspina','Russo','Corvino','Bellandi','Esposito','Grimaldi','Testa','Vitale','Lombardo','Marchetti','Santoro','Caruso','Donati','Orsini'];
-const MESTIERI=['fornaio','notaio','lavandaia','usuraio','maestra di scuola','barcaiolo','speziale','soldato in congedo','suora','oste','ciabattino','poeta fallito','contabile','levatrice','becchino','cantante d\'osteria','giudice','mendicante'];
-const CAUSE=['polmonite','una caduta dalle scale','un cuore stanco','una coltellata in un vicolo','vecchiaia','febbre terzana','annegamento nel canale','veleno nel vino','un tetto crollato','il freddo di una notte di dicembre'];
-const ULTIME=['Non ho chiuso la porta di casa.','Ditemi che ho fatto abbastanza.','Chi siete? Siete bellissima.','Il pane… è ancora nel forno…','Non ancora, vi prego.','Finalmente.','Ho freddo.','Mia madre mi sta aspettando?','Avevo ragione io, comunque.','Portatemi via in fretta.','Quella spada… è d\'argento vero?','Siete arrivata saltando sui tetti?'];
-const PECCATI=[['Avarizia','ha prestato denaro al quaranta per cento'],['Avarizia','ha rubato le offerte della chiesa'],['Ira','ha bastonato un garzone per una moneta persa'],['Ira','ha incendiato il granaio di un rivale'],['Superbia','non ha mai chiesto scusa a nessuno'],['Superbia','si è fatto chiamare "eccellenza" senza esserlo'],['Invidia','ha avvelenato il pozzo del vicino più fortunato'],['Invidia','ha sparso calunnie sulla sorella'],['Lussuria','ha sedotto la moglie del fornaio'],['Lussuria','ha avuto tre famiglie in tre quartieri'],['Gola','ha mangiato la cena dei figli in tempo di carestia'],['Accidia','ha lasciato morire il padre per non alzarsi dal letto'],['Frode','ha venduto acqua del canale come acqua santa'],['Frode','ha mentito in tribunale e un innocente è stato impiccato'],['Tradimento','ha denunciato il fratello per l\'eredità'],['Tradimento','ha venduto i compagni alla guardia']];
-const OPERE=['ha cresciuto tre orfani non suoi','ha curato gli appestati quando tutti fuggivano','ha diviso il pane durante la carestia','ha perdonato l\'assassino di suo figlio','ha restituito una borsa d\'oro trovata per strada','ha insegnato a leggere ai figli dei pescatori','ha vegliato i moribondi dell\'ospizio','ha nascosto un perseguitato in cantina per un inverno','ha pagato i debiti di una vedova','ha tirato fuori un bambino dal canale ghiacciato','ha rinunciato all\'amore per curare la madre','ha dato il suo mantello a un mendicante'];
+/* ---------------- VITE ----------------
+   Il giudizio non mostra numeri. Ogni peccato ha una gravità nascosta che segue
+   l'ordine dell'Inferno (lussuria la più lieve, tradimento la più grave), e ogni
+   opera ha un suo peso. Aggravanti e attenuanti, scritte nel testo, la cambiano.
+   Chi si pente con le ultime parole non va all'Inferno (come Manfredi): Purgatorio.
+   Segnaposto nei testi: {o} = o/a, {lui} = lui/lei, {suo} = suo/sua. */
+const NOMI_M=['Bartolomeo','Gennaro','Ettore','Ludovico','Amedeo','Ottavio','Cosimo','Tommaso','Fabrizio','Ignazio','Saverio','Michele','Anselmo','Rinaldo','Guido','Corrado','Leonardo','Pietro','Matteo','Ercole','Lapo','Folco','Baldassarre','Giacomo'];
+const NOMI_F=['Assunta','Lucrezia','Teresa','Ginevra','Filomena','Ottavia','Caterina','Benedetta','Rosalia','Agnese','Bianca','Elvira','Costanza','Iolanda','Beatrice','Fiammetta','Gemma','Pia','Francesca','Matilde','Piccarda','Nella','Cunizza','Orsola'];
+const COGNOMI=['Spadaro','Ferri','Malaspina','Russo','Corvino','Bellandi','Esposito','Grimaldi','Testa','Vitale','Lombardo','Marchetti','Santoro','Caruso','Donati','Orsini','Cavalcanti','Ubaldini','Forese','Tolomei','Gualandi','Visconti','Lanfranchi','Buondelmonti'];
+const MESTIERI=['fornaio','notaio','lavandaia','usuraio','maestra di scuola','barcaiolo','speziale','soldato in congedo','suora','oste','ciabattino','poeta fallito','contabile','levatrice','becchino','cantante d\'osteria','giudice','mendicante','gondoliere','tintore','vetraio','mercante di sale','frate questuante','pittore di madonne','sarta','guardia notturna','pescivendola','campanaro','cartografo','cuoca del convento'];
+const CAUSE=['polmonite','una caduta dalle scale','un cuore stanco','una coltellata in un vicolo','vecchiaia','febbre terzana','annegamento nel canale','veleno nel vino','un tetto crollato','il freddo di una notte di dicembre','una tegola caduta al momento sbagliato','un\'indigestione di anguille','il morso di un cane randagio','una malinconia senza nome','un duello all\'alba','la peste, tornata di nascosto'];
+const ULTIME=['Non ho chiuso la porta di casa.','Ditemi che ho fatto abbastanza.','Chi siete? Siete bellissima.','Il pane… è ancora nel forno…','Non ancora, vi prego.','Finalmente.','Ho freddo.','Mia madre mi sta aspettando?','Avevo ragione io, comunque.','Portatemi via in fretta.','Quella spada… è d\'argento vero?','Siete arrivata saltando sui tetti?','Chi darà da mangiare al gatto?','Rifarei tutto. Tutto.','Che ore sono?','Non dite niente a mia moglie.','Sento il mare.','Ho lasciato dei soldi sotto la mattonella.'];
+// solo chi ha davvero peccato può pentirsi in punto di morte
+const PENTITE=['Perdonatemi. Dio, perdonatemi.','Mi pento di tutto. Di tutto quanto.','Orribili furono i miei peccati… ma la bontà infinita ha sì gran braccia.','Se potessi tornare indietro… chiederei scusa a ognuno.','Ho sbagliato. Lo so. Pietà.','Una lacrima… basta una lacrima?'];
+const PECCATI={ // categoria: [gravità, episodi]
+  Lussuria:[1,['ha sedotto la moglie del fornaio','ha avuto tre famiglie in tre quartieri','ha frequentato i bordelli del porto','ha scritto lettere d\'amore a cinque persone diverse, tutte uguali','!ha lasciat{o} la promessa sposa all\'altare per una cantante']],
+  Gola:[1,['ha mangiato la cena dei figli in tempo di carestia','ha bevuto il vino della messa','!ha sperperato l\'eredità in banchetti','ha rubato il miele delle api del convento']],
+  Avarizia:[2,['ha prestato denaro al quaranta per cento','ha rubato le offerte della chiesa','ha negato il pane ai mendicanti alla sua porta','ha nascosto il grano per alzarne il prezzo','!ha sfrattato una vedova in pieno inverno']],
+  Accidia:[2,['!ha lasciato morire il padre per non alzarsi dal letto','!ha visto un bambino cadere nel canale e ha voltato lo sguardo','non ha mai finito niente di ciò che ha cominciato','ha lasciato marcire il raccolto dei fratelli']],
+  Ira:[2,['ha bastonato un garzone per una moneta persa','!ha incendiato il granaio di un rivale','!ha rotto il naso al prete','ha picchiato chi viveva sotto il suo tetto']],
+  Invidia:[2,['!ha avvelenato il pozzo del vicino più fortunato','ha sparso calunnie sulla sorella','ha rovinato la bottega di un concorrente','ha gioito della disgrazia dell\'amico']],
+  Superbia:[3,['non ha mai chiesto scusa a nessuno','si è fatt{o} chiamare "eccellenza" senza esserlo','ha umiliato i poveri in piazza','ha detto che nemmeno Dio poteva giudicar{lo}','!ha fatto dipingere il proprio volto al posto di quello di un santo']],
+  Violenza:[4,['!ha ucciso un uomo per un debito di gioco','!ha sfregiato un rivale in amore','!ha guidato una rappresaglia in un villaggio','!ha buttato giù un servo dalle scale']],
+  Frode:[4,['ha venduto acqua del canale come acqua santa','!ha mentito in tribunale e un innocente è stato impiccato','!ha falsificato il testamento dello zio','ha venduto indulgenze false','ha truccato le bilance del mercato']],
+  Tradimento:[5,['!ha denunciato il fratello per l\'eredità','!ha venduto i compagni alla guardia','!ha avvelenato l\'ospite che dormiva sotto il suo tetto','!ha aperto di notte le porte della città al nemico']],
+};
+const OPERE=[ // [peso, episodio]
+  [3,'!ha cresciuto tre orfani non suoi'],[4,'ha curato gli appestati quando tutti fuggivano'],[2,'ha diviso il pane durante la carestia'],[4,'!ha perdonato l\'assassino di suo figlio'],
+  [1,'!ha restituito una borsa d\'oro trovata per strada'],[2,'ha insegnato a leggere ai figli dei pescatori'],[3,'ha vegliato i moribondi dell\'ospizio'],[3,'!ha nascosto un perseguitato in cantina per un inverno'],
+  [2,'!ha pagato i debiti di una vedova'],[3,'!ha tirato fuori un bambino dal canale ghiacciato'],[2,'!ha rinunciato all\'amore per curare la madre'],[1,'!ha dato il suo mantello a un mendicante'],
+  [2,'!ha liberato uno schiavo comprandolo con i suoi risparmi'],[1,'ha messo una candela per ogni morto del quartiere'],[3,'!ha preso su di sé la colpa di un altro'],[2,'!ha ricostruito il ponte crollato con le sue mani'],
+  [1,'!ha riconciliato due famiglie in faida'],[2,'ha lavato i piedi ai lebbrosi'],[3,'!ha donato tutto ciò che aveva ai poveri'],[1,'ha ospitato i pellegrini senza chiedere nulla'],
+];
+// [testo, moltiplicatore, è-una-frequenza]. Gli episodi che iniziano con "!" accadono una volta sola:
+// a quelli non si attaccano le frequenze ("per tutta la vita", "una volta sola").
+const AGG_S=[[' per tutta la vita',1.7,1],[' più e più volte',1.5,1],[', e ne andava fier{o}',1.5],[', ai danni di chi si fidava di {lui}',1.4],[', ridendo',1.4]];
+const ATT_S=[[' una volta sola',.5,1],[', per fame',.5],[' da ragazz{o}',.55],[', ma poi ha riparato al danno',.45],[', costrett{o} dal padrone',.55],[', e non se l\'è mai perdonato',.6]];
+const MOD_O_PIU=[[' in segreto',1.3],[' per tutta la vita',1.6,1],[', senza mai dirlo a nessuno',1.25]];
+const MOD_O_MENO=[[', ma solo per farsi vedere in piazza',.25],[' una volta, anni fa',.5,1],[', sperando in un posto in Paradiso',.5]];
+const modFor=(list,once)=>{ const ok=once?list.filter(m=>!m[2]):list; return pick(ok); };
+function gend(t,f){ return t.replace(/\{o\}/g,f?'a':'o').replace(/\{lui\}/g,f?'lei':'lui').replace(/\{lo\}/g,f?'la':'lo').replace(/\{suo\}/g,f?'sua':'suo'); }
+function makeSin(f,maxG=5,light=false){
+  const cats=Object.keys(PECCATI).filter(c=>PECCATI[c][0]<=maxG), cat=pick(cats), [g,list]=PECCATI[cat];
+  let ep=pick(list); const once=ep[0]==='!'; if(once) ep=ep.slice(1);
+  const r=Math.random(), mod= light ? (r<.65?modFor(ATT_S,once):null) : (r<.3?modFor(AGG_S,once):r<.55?modFor(ATT_S,once):null);
+  return {cat,txt:gend(ep+(mod?mod[0]:''),f),w:g*(mod?mod[1]:1)};
+}
+function makeWork(f,strong){
+  let [g,t]=pick(strong?OPERE.filter(o=>o[0]>=2):OPERE); const once=t[0]==='!'; if(once) t=t.slice(1);
+  const r=Math.random(), mod=r<.35?modFor(MOD_O_PIU,once):r<.55?modFor(MOD_O_MENO,once):null;
+  return {txt:gend(t+(mod?mod[0]:''),f),w:g*(mod?mod[1]:1)};
+}
 function makeLife(){
   const f=Math.random()<.5, nome=(f?pick(NOMI_F):pick(NOMI_M))+' '+pick(COGNOMI);
-  const r=Math.random(); let sins,works;
-  if(r<.27){works=ri(40,90);sins=ri(2,22);} else if(r<.54){sins=ri(40,95);works=ri(0,16);}
-  else if(r<.84){sins=ri(10,40);works=ri(10,40);} else {sins=ri(45,85);works=ri(40,80);}
-  const diff=works-sins;
-  return {nome,f,eta:ri(19,91),mestiere:pick(MESTIERI),causa:pick(CAUSE),ultime:pick(ULTIME),sins,works,
-    ps:shuffle(PECCATI).slice(0,Math.min(3,Math.ceil(sins/12))),os:shuffle(OPERE).slice(0,Math.min(3,Math.ceil(works/12))),
-    deserved:diff>10?0:diff<-10?2:1};
+  const r=Math.random(); let ps=[],os=[];
+  const nS=n=>{ const out=[]; for(let i=0;i<n;i++){ let s,k=0; do{ s=makeSin(f); }while(out.some(o=>o.cat===s.cat)&&k++<10); out.push(s);} return out; };
+  if(r<.26){ // un'anima buona: piccole colpe, grandi opere
+    for(let i=0,n=ri(2,3);i<n;i++) os.push(makeWork(f,true));
+    for(let i=0,n=ri(0,2);i<n;i++) ps.push(makeSin(f,2,true));
+  } else if(r<.54){ // un'anima nera
+    ps=nS(ri(2,3)); for(let i=0,n=ri(0,1);i<n;i++) os.push(makeWork(f,false));
+  } else { // la maggioranza: un po' di tutto
+    ps=nS(ri(1,3)); for(let i=0,n=ri(1,3);i<n;i++) os.push(makeWork(f,Math.random()<.5));
+  }
+  os=os.filter((o,i)=>os.findIndex(q=>q.txt===o.txt)===i);
+  const score=os.reduce((a,o)=>a+o.w,0)-ps.reduce((a,p)=>a+p.w,0);
+  let deserved=score>=2.5?0:score<=-3?2:1;
+  // pentimento in punto di morte: solo per chi ha peccati veri
+  const pentito=ps.length>0 && ps.reduce((a,p)=>a+p.w,0)>=3 && Math.random()<.22;
+  if(pentito && deserved===2) deserved=1;
+  return {nome,f,eta:ri(19,91),mestiere:pick(MESTIERI),causa:pick(CAUSE),ultime:pentito?pick(PENTITE):pick(ULTIME),
+    ps:shuffle(ps),os:shuffle(os),score,pentito,deserved};
 }
 
 /* ---------------- LA RETE DI VIE ---------------- */
+// w = lunghezza della via; mm = posizione sulla mappa (riquadro 230×140); tallP = quota di palazzi alti
 const STREETS=[
-  {name:'Via dei Sospiri',short:'Sospiri',hue:220,w:3200,mm:[100,62]},
-  {name:'Vicolo dei Tintori',short:'Tintori',hue:262,w:2800,mm:[30,26]},
-  {name:'Riva del Canale',short:'Riva',hue:204,w:3400,mm:[30,100],gapP:.36},
-  {name:'Piazza del Duomo',short:'Duomo',hue:228,w:3000,mm:[170,100],dome:true},
-  {name:'Borgo dei Conciatori',short:'Conciatori',hue:28,w:3000,mm:[100,14]},
-  {name:'Salita dei Tetti',short:'Tetti',hue:214,w:3400,mm:[170,26],bldP:.5},
+  {name:'Via dei Sospiri',short:'Sospiri',hue:220,w:5200,mm:[115,70]},
+  {name:'Vicolo dei Tintori',short:'Tintori',hue:262,w:4400,mm:[30,24]},
+  {name:'Riva del Canale',short:'Riva',hue:204,w:5000,mm:[28,118],gapP:.34},
+  {name:'Piazza del Duomo',short:'Duomo',hue:228,w:4600,mm:[200,118],dome:true,tallP:.6},
+  {name:'Borgo dei Conciatori',short:'Conciatori',hue:28,w:4600,mm:[115,14]},
+  {name:'Salita dei Tetti',short:'Tetti',hue:214,w:5400,mm:[200,24],bldP:.5,tallP:.65},
+  {name:'Ponte dei Lamenti',short:'Lamenti',hue:240,w:4400,mm:[115,126],gapP:.3},
+  {name:'Calle dei Mercanti',short:'Mercanti',hue:38,w:5000,mm:[55,70],bldP:.4},
+  {name:'Fondamenta degli Incurabili',short:'Incurabili',hue:190,w:4800,mm:[175,70],gapP:.28},
 ];
-const EDGES=[[0,1],[0,2],[0,3],[0,5],[1,4],[4,5],[2,3],[3,5]];
+const EDGES=[[0,7],[0,8],[0,4],[0,6],[7,1],[7,2],[1,4],[4,5],[5,8],[8,3],[3,6],[6,2],[1,2],[5,3]];
 
 function genWorld(){
   for(const st of STREETS){ st.arches=[]; }
@@ -203,23 +289,36 @@ function genStreet(st){
     const r=Math.random();
     if(r<gapP){ const gw=rnd(95,165);
       if(!isRes(x-20,x+gw+20)){ closeGround(gs,x); if(Math.random()<.45) st.plats.push({x:x+gw/2-35,y:GY-55,w:70}); x+=gw; gs=x; continue; } }
-    if(r<gapP+bldP){ const bw=rnd(170,320), bh=rnd(70,140);
-      if(!isRes(x,x+bw+60)){ st.solids.push({x:x+30,y:GY-bh,w:bw,h:bh,k:'bld',seed:Math.random()*999});
-        if(Math.random()<.55) st.plats.push({x:x+30+bw+rnd(10,50),y:GY-bh-rnd(55,95),w:rnd(80,130)});
-        x+=bw+90; continue; } }
+    if(r<gapP+bldP){
+      // palazzo basso (si sale con un salto) o alto (si sale dai balconcini sulla facciata sinistra)
+      const tall=Math.random()<(st.tallP||.4), bw=rnd(170,320), bh=tall?rnd(190,290):rnd(70,120), off=tall?110:30;
+      if(!isRes(x,x+off+bw+60)){ const bx=x+off; st.solids.push({x:bx,y:GY-bh,w:bw,h:bh,k:'bld',seed:Math.random()*999});
+        if(tall){ for(let y=GY-100;;y-=100){ st.plats.push({x:bx-78,y,w:78,bal:true}); if(y-(GY-bh)<=105) break; } }
+        else if(Math.random()<.55) st.plats.push({x:bx+bw+rnd(10,50),y:GY-bh-rnd(55,95),w:rnd(80,130)});
+        x+=off+bw+90; continue; } }
     if(r<gapP+bldP+.14){ if(!isRes(x,x+340)){ [40,80,120,80,40].forEach((h,k)=>st.solids.push({x:x+20+k*56,y:GY-h,w:56,h,k:'step'})); x+=340; continue; } }
     if(Math.random()<.5) st.plats.push({x:x+rnd(30,140),y:rnd(470,505),w:rnd(90,140)});
     x+=rnd(240,400);
   }
   closeGround(gs,st.w);
   for(const g of st.grounds) for(let lx=g.x+90; lx<g.x+g.w-40; lx+=rnd(330,480)) if(!blockedAt(st,lx,GY-2)) st.lamps.push({x:lx,ph:rnd(0,9)});
-  for(const g of st.grounds) if(g.w>420 && g.x>500 && st.imps.length<8 && Math.random()<.92)
-    st.imps.push({x:g.x+g.w/2,y:GY,vx:rnd(55,80)*(Math.random()<.5?-1:1),g,alive:true,die:0});
-  st.barriers=[]; const nb=ri(2,3); for(let k=0;k<40 && st.barriers.length<nb;k++) addBarrier(st);
+  st.impGrounds=st.grounds.filter(g=>g.w>320 && g.x>500);
+  for(const g of st.impGrounds) for(let n=1+Math.floor(g.w/900),i=0;i<n;i++) if(st.imps.length<Math.round(st.w/450) && Math.random()<.85)
+    st.imps.push(newImp(g,g.x+g.w*(i+.5)/n));
+  st.barriers=[]; const nb=ri(3,4); for(let k=0;k<40 && st.barriers.length<nb;k++) addBarrier(st);
   // sfondi a parallasse
   st.far=[]; for(let fx=-200; fx<st.w*.22+2600; fx+=rnd(60,150)){ const k=Math.random(); st.far.push({x:fx,w:rnd(50,120),h:rnd(120,260),kind:k<.15?'tower':k<.22?'dome':'house'}); }
   if(st.dome) st.far.push({x:st.w*.22*.5+500,w:340,h:300,kind:'bigdome'});
   st.mid=[]; for(let mx=-200; mx<st.w*.5+2600; mx+=rnd(110,200)){ const w=rnd(90,170),h=rnd(150,300); st.mid.push({x:mx,w,h,win:Array.from({length:20},()=>Math.random())}); }
+}
+function newImp(g,x){ return {x:x??g.x+g.w/2,y:GY,vx:rnd(55,80)*(Math.random()<.5?-1:1),g,alive:true,die:0,respawn:0}; }
+// un diavoletto morto torna dopo un po', lontano dagli occhi di Azaria
+function respawnImp(st,im){
+  for(let k=0;k<20;k++){ const g=pick(st.impGrounds); const x=rnd(g.x+30,g.x+g.w-30);
+    if(st===STREETS[S.street] && (Math.abs(x-P.x)<VW*.7)) continue;
+    if(st.barriers.some(b=>b.alive&&Math.abs(b.x-x)<40)) continue;
+    Object.assign(im,newImp(g,x)); im.kv=undefined; im.kvy=undefined; return true; }
+  return false;
 }
 function addBarrier(st){
   for(let k=0;k<60;k++){
@@ -229,6 +328,7 @@ function addBarrier(st){
     if(st.solids.some(s=>s.k!=='ground'&&x>s.x-70&&x<s.x+s.w+70)) continue;
     if(st.barriers.some(b=>Math.abs(b.x-x)<450)) continue;
     if(S && STREETS.indexOf(st)===S.street && P && Math.abs(P.x-x)<500) continue;
+    if(st.plats.some(p=>p.bal && x>p.x-40 && x<p.x+p.w+40)) continue;
     if(dying && dying.some(d=>STREETS[d.street]===st && Math.abs(d.x-x)<80)) continue;
     st.barriers.push({x,hp:3,max:3,alive:true,hurt:0,die:0,ph:rnd(0,9),respawn:0}); return true;
   }
@@ -238,9 +338,14 @@ function solidsOf(st){ const r=st.solids.slice(); for(const b of st.barriers) if
 function blockedAt(st,x,y){ return st.solids.some(s=>s.k!=='ground'&&x>s.x&&x<s.x+s.w&&y>s.y&&y<s.y+s.h); }
 
 /* ---------------- STATO ---------------- */
-let S,P,dying,effects,keys={};
-function resetGame(){
-  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,sosp:0,slowT:0,slowCD:0,dashCD:0,spawnT:rnd(45,75),time:0,giusti:0,miseri:0,ire:0,fade:0};
+let S=null,P=null,dying=[],effects=[],keys={};
+// Punteggi di carriera: dopo i 300 anni di Giudecca si ricomincia e questi restano.
+// Non vengono salvati da nessuna parte (niente localStorage): se si ricarica la pagina si resetta tutto.
+const CARRIERA=['souls','luce','ombra','giusti','miseri','ire','turni'];
+function resetGame(carry){
+  P=null; dying=[]; effects=[]; keys={}; judging=null; dlg=null;   // niente stato rimasto dalla partita precedente
+  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,sosp:0,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0};
+  if(carry) for(const k of CARRIERA) S[k]=carry[k]||0;
   genWorld();
   P={x:150,y:GY,vx:0,vy:0,facing:1,onGround:true,coyote:0,buf:0,gliding:false,stun:0,inv:0,dropT:0,safe:{x:150,y:GY},
      phase:0,pose:null,hair:[],tail:[],atk:false,atkT:0,atkKind:1,atkBuf:0,lastAtkEnd:-9,hit:new Set(),landT:0,hurtT:0};
@@ -256,11 +361,11 @@ function surfacesOf(st){
   for(const p of st.plats) if(p.w>85) s.push({x:p.x,y:p.y,w:p.w});
   return s;
 }
-// un nuovo morente ogni 60±15 s; 60-90 s per raggiungerlo; mai due morti a meno di 20 s l'una dall'altra
+// un nuovo morente ogni 50-75 s; 80-110 s per raggiungerlo (la città è grande); mai due morti a meno di 20 s l'una dall'altra
 function pickTimer(){
   const ok=t=>dying.every(d=>Math.abs(d.t-t)>=20);
-  for(let k=0;k<40;k++){ const t=rnd(60,90); if(ok(t)) return t; }
-  for(let t=60;t<=90;t+=.5) if(ok(t)) return t;
+  for(let k=0;k<40;k++){ const t=rnd(80,110); if(ok(t)) return t; }
+  for(let t=80;t<=110;t+=.5) if(ok(t)) return t;
   return null;
 }
 function spawnDying(forceStreet, forceX){
@@ -282,10 +387,6 @@ function spawnDying(forceStreet, forceX){
 }
 
 /* ---------------- FISICA ---------------- */
-function overlapSolid(st,x,y){ // box di Azaria con piedi in (x,y)
-  for(const s of solidsOf(st)) if(x+PW/2>s.x && x-PW/2<s.x+s.w && y>s.y && y-PH<s.y+s.h) return s;
-  return null;
-}
 function physics(dt){
   const st=STREETS[S.street];
   // X
@@ -348,7 +449,7 @@ function update(dt){
     if(a>=.22 && a<=.62){
       const x0=P.facing>0?P.x+6:P.x-84, x1=x0+78;
       for(const im of st.imps) if(im.alive && !P.hit.has(im) && im.x+12>x0 && im.x-12<x1 && im.y>P.y-80 && im.y-28<P.y+6){
-        P.hit.add(im); im.alive=false; im.kv=P.facing*280; im.kvy=-320; S.hitstop=.06;
+        P.hit.add(im); im.alive=false; im.die=0; im.respawn=rnd(25,45); im.kv=P.facing*280; im.kvy=-320; S.hitstop=.06;
         effects.push({type:'spark',x:im.x,y:im.y-16,t:0,dur:.3,street:S.street});
       }
       for(const b of st.barriers) if(b.alive && !P.hit.has(b) && b.x+20>x0 && b.x-20<x1){
@@ -363,29 +464,33 @@ function update(dt){
   if(Math.abs(P.vx)>15 && P.onGround) P.phase+=Math.abs(P.vx)*dt/21;
   updatePose(dt,S.time); updateChains(dt);
   STREETS.forEach((s2,si)=>s2.barriers.forEach(b=>{ b.hurt=Math.max(0,b.hurt-dt);
-    if(!b.alive){ b.die+=dt; b.respawn-=dt; if(b.respawn<=0 && (si!==S.street||Math.abs(P.x-b.x)>700)){ b.alive=true; b.hp=b.max; b.die=0; } } }));
+    if(!b.alive){ b.die+=dt; b.respawn-=dt;
+      // non si riforma sotto gli occhi di Azaria né sopra un morente
+      if(b.respawn<=0 && (si!==S.street||Math.abs(P.x-b.x)>700) && !dying.some(d=>d.street===si&&Math.abs(d.x-b.x)<80)){ b.alive=true; b.hp=b.max; b.die=0; } } }));
   // diavoletti: pattugliano e ti inseguono se ti vedono
+  // i diavoletti morti tornano dopo 25-45 s, in tutte le vie; col passare del tempo diventano più svelti
+  const furia=1+Math.min(.45,S.time/900);
+  for(const s2 of STREETS) for(const im of s2.imps) if(!im.alive && im.die>.6){ im.respawn-=dt; if(im.respawn<=0 && !respawnImp(s2,im)) im.respawn=3; }
   for(const im of st.imps){
-    if(!im.alive){ im.die+=dt; im.x+=(im.kv||0)*dt; im.y+=(im.kvy||0)*dt; if(im.kvy!==undefined) im.kvy+=1100*dt; continue; }
+    if(!im.alive){ if(im.die<=.6){ im.die+=dt; im.x+=(im.kv||0)*dt; im.y+=(im.kvy||0)*dt; if(im.kvy!==undefined) im.kvy+=1100*dt; } continue; }
     const sees=Math.abs(P.x-im.x)<280 && Math.abs(P.y-im.y)<40;
-    if(sees) im.vx=Math.sign(P.x-im.x||1)*115; else if(Math.abs(im.vx)>90) im.vx=Math.sign(im.vx)*65;
+    if(sees) im.vx=Math.sign(P.x-im.x||1)*115*furia; else if(Math.abs(im.vx)>90*furia) im.vx=Math.sign(im.vx)*65*furia;
     im.x+=im.vx*dt;
-    if(im.x<im.g.x+16||im.x>im.g.x+im.g.w-16||blockedAt(st,im.x+Math.sign(im.vx)*14,GY-6)){ im.x-=im.vx*dt; if(!sees) im.vx*=-1; }
+    const wall=blockedAt(st,im.x+Math.sign(im.vx)*14,GY-6)||st.barriers.some(b=>b.alive&&Math.abs(b.x-im.x)<30);
+    if(im.x<im.g.x+16||im.x>im.g.x+im.g.w-16||wall){ im.x-=im.vx*dt; if(!sees||wall) im.vx*=-1; }
     if(Math.abs(im.x-P.x)<(PW/2+12) && P.y>im.y-28 && P.y-PH<im.y){
-      if(P.vy>0 && P.y-(im.y-28)<20){ im.alive=false; im.kv=0; im.kvy=0; P.vy=-480; toast(pick(['Un diavoletto torna da dove è venuto.','Puf. Zolfo.','Torna nel Malebolge, piccolo.'])); }
+      if(P.vy>0 && P.y-(im.y-28)<20){ im.alive=false; im.die=0; im.respawn=rnd(25,45); im.kv=0; im.kvy=0; P.vy=-480; toast(pick(['Un diavoletto torna da dove è venuto.','Puf. Zolfo.','Torna nel Malebolge, piccolo.'])); }
       else if(P.inv<=0){ P.vx=(P.x<im.x?-1:1)*330; P.vy=-380; P.stun=.55; P.inv=1.4; P.hurtT=.4; P.atk=false; }
     }
   }
-  // cooldown e tempo
-  S.dashCD=Math.max(0,S.dashCD-dt); S.slowCD=Math.max(0,S.slowCD-dt); S.slowT=Math.max(0,S.slowT-dt);
-  const scale=S.slowT>0?.35:1;
+  // tempo dei morenti: accanto a loro scorre 4 volte più in fretta
   for(const d of dying){
     d.present = d.street===S.street && Math.abs(d.x-P.x)<55 && Math.abs(d.y-P.y)<70;
-    d.t-=dt*scale*(d.present?4:1);
+    d.t-=dt*(d.present?4:1);
   }
   const dead=dying.find(d=>d.t<=0); if(dead){ resolveDeath(dead); return; }
   S.spawnT-=dt;
-  if(S.spawnT<=0) S.spawnT = spawnDying() ? rnd(45,75) : 3;
+  if(S.spawnT<=0) S.spawnT = spawnDying() ? rnd(50,75) : 3;
   // camera
   VW=W/SC; const target=P.x-VW*.42;
   camX = st.w<VW ? (st.w-VW)/2 : clamp(camX+(target-camX)*Math.min(1,dt*8),0,st.w-VW);
@@ -409,10 +514,9 @@ function openJudgment(d){
   S.mode='judge'; judging=d; const L=d.life;
   $('jName').textContent=L.nome; $('jSub').textContent=`${L.eta} anni, ${L.mestiere}. Muore di ${L.causa}. · ${STREETS[d.street].name}`;
   $('jLast').textContent=`«${L.ultime}»`;
-  const tot=L.sins+L.works||1; $('jW').style.width=(L.works/tot*100)+'%'; $('jS').style.width=(L.sins/tot*100)+'%';
-  $('jWorksN').textContent=`Opere pie: ${L.works}`; $('jSinsN').textContent=`Peccati: ${L.sins}`;
-  $('jWorks').innerHTML=(L.os.map(o=>`<li>${cap(o)}</li>`).join('')+(L.works>L.os.length?`<li><em>…e altre ${L.works-L.os.length}, più piccole</em></li>`:''))||'<li><em>nessuna</em></li>';
-  $('jSins').innerHTML=(L.ps.map(([c,p])=>`<li><b>${c}</b>: ${p}</li>`).join('')+(L.sins>L.ps.length?`<li><em>…e altri ${L.sins-L.ps.length}, più piccoli</em></li>`:''))||'<li><em>nessuno</em></li>';
+  // nessun numero: solo la vita. Il peso di ogni gesto lo deve capire Azaria.
+  $('jWorks').innerHTML=L.os.map(o=>`<li>${cap(o.txt)}.</li>`).join('')||'<li><em>nessuna che qualcuno ricordi</em></li>';
+  $('jSins').innerHTML=L.ps.map(p=>`<li><b>${p.cat}</b>: ${p.txt}.</li>`).join('')||'<li><em>nessuno che valga la pena ricordare</em></li>';
   $('judge').classList.remove('hidden');
 }
 function judge(dest){
@@ -420,8 +524,8 @@ function judge(dest){
   dying=dying.filter(x=>x!==d); effects.push({type:'soul',x:d.x,y:d.y,t:0,dur:2.6,dest,street:d.street});
   S.souls++; const delta=d.life.deserved-dest, pL=S.luce, pO=S.ombra;
   if(delta===0){ S.giusti++; S.sosp=Math.max(0,S.sosp-15); toast('Sentenza giusta. Il Cielo approva in silenzio.'); }
-  else if(delta>0){ S.miseri++; S.luce+=delta; for(let k=0;k<delta;k++) addBarrier(pick(STREETS)); toast(`Misericordia per chi non la meritava. +${delta} Luce · il Cielo ti mette alla prova: nuove anime-barriera in città.`); }
-  else { S.ire++; S.ombra-=delta; S.sosp+=30*(-delta); toast(`Hai condannato un'anima migliore del suo destino. +${-delta} Ombra · il sospetto cresce.`); }
+  else if(delta>0){ S.miseri++; S.luce+=delta; for(let k=0;k<delta;k++) addBarrier(pick(STREETS)); toast('Misericordia per chi non la meritava. Il Cielo ti mette alla prova: nuove anime-barriera in città.'); }
+  else { S.ire++; S.ombra-=delta; S.sosp+=30*(-delta); toast('Hai condannato un\'anima migliore del suo destino. Il sospetto cresce.'); }
   updateHUD();
   if(S.sosp>=100){ S.sosp=0; strike('sosp'); } else S.mode='play';
 }
@@ -450,10 +554,10 @@ function nextDialog(){ if(!dlg) return; dlg.i++; if(dlg.i>=dlg.lines.length){ co
 const LUCI=['Lucifero sbadiglia. Il ghiaccio trema.','Lucifero conta i dannati. Di nuovo. Sono sempre tre.','Lucifero ti chiede se conosci un indovinello nuovo. Non lo conosci.','Lucifero sbatte le ali. Il vento gela il Cocito. Di nuovo.','Lucifero sospira: «Anche tu qui per tre secoli?»','Lucifero prova a fischiettare. Non ci riesce: ha la bocca piena.','Qui non ci sono incroci. Solo ghiaccio.'];
 let luciTimer=null, giuT0=0, giuStart=null, giuEnd=null;
 function toGiudecca(){
-  S.mode='giudecca'; giuT0=performance.now()/1000;
+  S.mode='giudecca'; S.turni++; giuT0=performance.now()/1000; setTouch(false);
   giuStart=new Date(); giuEnd=new Date(giuStart); giuEnd.setFullYear(giuEnd.getFullYear()+300);
-  ['hud','powers','help'].forEach(i=>$(i).classList.add('hidden'));
-  $('endStats').innerHTML=`Anime accompagnate: <b>${S.souls}</b> · giuste ${S.giusti} · misericordie ${S.miseri} · condanne ingiuste ${S.ire}<br>Luce ${S.luce} · Ombra ${S.ombra}`;
+  ['hud','powers','help','pauseBtn'].forEach(i=>$(i).classList.add('hidden'));
+  $('endStats').innerHTML=`Anime accompagnate: <b>${S.souls}</b> · giuste ${S.giusti} · misericordie ${S.miseri} · condanne ingiuste ${S.ire}`+(S.turni>1?`<br><em>Turni di guardia alla Giudecca: ${S.turni}</em>`:'');
   $('endcard').classList.remove('hidden'); $('luciline').classList.remove('hidden');
   let k=0; const show=()=>{ $('luciline').style.opacity=0; setTimeout(()=>{ $('luciline').textContent=LUCI[k++%LUCI.length]; $('luciline').style.opacity=1; },600); };
   show(); luciTimer=setInterval(show,4800);
@@ -464,7 +568,7 @@ function urgColor(u,a=1){ const c=u<.5?[130+u*2*95,176-u*2*20,224-u*2*130]:[225-
 function updateHUD(){
   $('streetName').textContent='⌖ '+STREETS[S.street].name;
   $('strikes').innerHTML=[0,1,2].map(i=>`<span class="mark ${i<S.strikes?'on':''}">✦</span>`).join('');
-  $('souls').textContent=S.souls; $('luce').textContent=S.luce; $('ombra').textContent=S.ombra;
+  $('souls').textContent=S.souls;
   $('sosp').style.width=Math.min(100,S.sosp)+'%';
 }
 let hudT=0;
@@ -703,12 +807,12 @@ function drawWorld(st,t){
   // morenti
   for(const d of dying) if(d.street===S.street && d.x>vx0-50 && d.x<vx1+50) drawDying(d,t);
   // diavoletti
-  for(const im of st.imps) if(im.x>vx0&&im.x<vx1) drawImp(im,t);
+  for(const im of st.imps) if((im.alive||im.die<.6)&&im.x>vx0&&im.x<vx1) drawImp(im,t);
   // Azaria
   if(!(P.inv>0 && Math.floor(t*14)%2)) drawAzaria(P.x,P.y,P.facing,P.pose,t,{hair:P.hair,tail:P.tail,wings:P.gliding,shadow:P.onGround?1:.6});
   drawEffects(t);
   for(const d of dying) if(d.street===S.street) drawDyingOverlay(d,t);
-  const a=nearArch(); if(a && S.mode==='play'){ ctx.fillStyle='rgba(230,238,248,.9)'; ctx.font='italic 600 17px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText('X  prendi '+STREETS[a.to].name, P.x, P.y-82); }
+  const a=nearArch(); if(a && S.mode==='play'){ ctx.fillStyle='rgba(230,238,248,.9)'; ctx.font='italic 600 17px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText((IS_TOUCH?'ARCO  ':'X  ')+'prendi '+STREETS[a.to].name, P.x, P.y-82); }
 }
 function drawGround(st,s,vx0,vx1){
   const g=ctx.createLinearGradient(0,s.y,0,s.y+120); g.addColorStop(0,`hsl(${st.hue},10%,24%)`); g.addColorStop(1,`hsl(${st.hue},14%,10%)`);
@@ -808,7 +912,6 @@ function drawImp(im,t){
 }
 function drawEffects(t){
   for(const e of effects){ if(e.street!==S.street) continue; const k=e.t/e.dur;
-    if(e.type==='ghost'&&e.t>0) drawAzaria(e.x,e.y,e.f,e.snap.pose,t,{alpha:.3*(1-k),hair:e.snap.hair,tail:e.snap.tail,hdx:e.x-e.ox});
     if(e.type==='slash'){ const from=e.kind===0?3.9:.1, to=e.kind===0?.35:3.3, cx=e.x+e.f*e.cx, cy=e.y+e.cy, R=34, fade=1-k;
       for(const [w,col] of [[9,`rgba(170,200,240,${.18*fade})`],[4,`rgba(235,243,252,${.55*fade})`],[1.5,`rgba(255,255,255,${.95*fade})`]]){
         ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineCap='round'; ctx.beginPath();
@@ -838,7 +941,6 @@ function drawScreenFX(t){
   for(const f of fogL){ const x=((f.x+t*f.v)%1.4+1.4)%1.4*W-.2*W, y=f.y*H+Math.sin(t*.2+f.ph)*20, r=f.r*Math.max(W,H);
     const g=ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,'rgba(150,170,200,.07)'); g.addColorStop(1,'rgba(150,170,200,0)'); ctx.fillStyle=g; ctx.fillRect(x-r,y-r,2*r,2*r); }
   ctx.fillStyle='rgba(190,200,215,.35)'; for(const a of ash){ a.y+=a.v*.016; a.x+=Math.sin(t+a.ph)*.2; if(a.y>H){a.y=-5;a.x=rnd(0,W);} ctx.fillRect(a.x,a.y,a.s,a.s); }
-  if(S.slowT>0){ ctx.fillStyle=`rgba(220,190,110,${.08*Math.min(1,S.slowT)})`; ctx.fillRect(0,0,W,H); }
   const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.55)'); ctx.fillStyle=v; ctx.fillRect(0,0,W,H);
   ctx.globalAlpha=.08; ctx.globalCompositeOperation='overlay'; ctx.drawImage(paper,0,0,W,H); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
   // frecce ai bordi per i morenti in questa via
@@ -850,14 +952,14 @@ function drawScreenFX(t){
   if(S.fade>0){ ctx.fillStyle=`rgba(4,6,10,${S.fade})`; ctx.fillRect(0,0,W,H); }
 }
 function drawMinimap(t){
-  const w=210,h=140,x0=W-w-14,y0=H-h-14;
+  const sm=H<520, k=sm?.72:1, w=240*k,h=156*k, x0=W-w-(sm?8:14), y0=IS_TOUCH?(sm?8:14):H-h-14;
   ctx.fillStyle='rgba(10,14,24,.78)'; ctx.fillRect(x0,y0,w,h); ctx.strokeStyle='rgba(180,195,215,.18)'; ctx.strokeRect(x0+.5,y0+.5,w-1,h-1);
-  const pos=i=>[x0+5+STREETS[i].mm[0],y0+12+STREETS[i].mm[1]];
+  const pos=i=>[x0+(5+STREETS[i].mm[0])*k,y0+(12+STREETS[i].mm[1])*k];
   ctx.strokeStyle='rgba(170,185,205,.35)'; ctx.lineWidth=1.5; for(const [a,b] of EDGES){ const [x1,y1]=pos(a),[x2,y2]=pos(b); line(x1,y1,x2,y2); }
   STREETS.forEach((st,i)=>{ const [x,y]=pos(i), cur=i===S.street;
     ctx.fillStyle=cur?'#e8eef6':`hsl(${st.hue},20%,35%)`; ctx.beginPath(); ctx.arc(x,y,cur?6:4.5,0,7); ctx.fill();
     if(cur){ ctx.strokeStyle=`rgba(232,238,246,${.4+.3*Math.sin(t*4)})`; ctx.beginPath(); ctx.arc(x,y,10,0,7); ctx.stroke(); }
-    ctx.fillStyle='rgba(200,210,225,.75)'; ctx.font='11px Georgia'; ctx.textAlign='center'; ctx.fillText(st.short,x,y+(y>y0+70?18:-9));
+    ctx.fillStyle='rgba(200,210,225,.75)'; ctx.font=`${sm?9:11}px Georgia`; ctx.textAlign='center'; ctx.fillText(st.short,x,y+(y>y0+h/2?16*k:-9*k));
     const ds=dying.filter(d=>d.street===i); ds.forEach((d,k)=>{ const u=1-d.t/d.maxT; ctx.fillStyle=urgColor(u); ctx.beginPath(); ctx.arc(x+10+k*7,y-6,3+(u>.75?Math.sin(t*12):0),0,7); ctx.fill(); }); });
 }
 function renderGiudecca(t){
@@ -896,8 +998,7 @@ function frame(now){
   else if(S.mode==='giudecca'){ renderGiudecca(t); }
   else {
     if(S.mode==='play') update(dt);
-    for(const e of effects) e.t+=dt; effects=effects.filter(e=>e.t<e.dur);
-    for(const st of STREETS) st.imps=st.imps.filter(im=>im.alive||im.die<.6);
+    if(S.mode!=='pause'){ for(const e of effects) e.t+=dt; effects=effects.filter(e=>e.t<e.dur); }
     S.fade=Math.max(0,S.fade-dt*3);
     const st=STREETS[S.street];
     ctx.setTransform(DPR,0,0,DPR,0,0); drawBackground(st,t); drawWorld(st,t); drawScreenFX(t); updateLiveHUD(dt);
@@ -909,35 +1010,64 @@ function renderIntro(t){
   drawAngelAt(W/2,H*.82,1,t,{scale:3});
 }
 
-/* ---------------- INPUT ---------------- */
+/* ---------------- INPUT (tastiera e touch passano dalle stesse funzioni) ---------------- */
+const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+if(IS_TOUCH){ document.body.classList.add('touch'); $('dNext').textContent='▸ tocca per continuare'; }
+function press(code,key){
+  if(!S) return;
+  if(S.mode==='dialog'){ if(code==='Enter'||code==='Space'||code==='KeyZ') nextDialog(); return; }
+  if(S.mode==='judge'){ const n={Digit1:0,Numpad1:0,Digit2:1,Numpad2:1,Digit3:2,Numpad3:2}[code]; if(n!==undefined) judge(n); return; }
+  if(S.mode==='pause'){ if(code==='KeyP'||code==='Escape') setPause(false); return; }
+  if(S.mode!=='play') return;
+  if(code==='KeyP'||code==='Escape'){ setPause(true); return; }
+  if(!keys[code] && JUMP.includes(code)) P.buf=.12;
+  keys[code]=true;
+  if(code==='KeyX') enterArch();
+  if(code==='ArrowDown') P.dropT=.25;
+  if(code==='KeyZ') P.atkBuf=.15;
+}
+function release(code){ keys[code]=false; }
 addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(!S) return;
-  if(S.mode==='dialog'){ if(e.code==='Enter'||e.code==='Space'||e.code==='KeyZ') nextDialog(); return; }
-  if(S.mode==='judge'){ if(e.key==='1') judge(0); if(e.key==='2') judge(1); if(e.key==='3') judge(2); return; }
-  if(S.mode!=='play') return;
-  if(!keys[e.code] && JUMP.includes(e.code)) P.buf=.12;
-  keys[e.code]=true;
-  if(e.code==='KeyX') enterArch();
-  if(e.code==='ArrowDown') P.dropT=.25;
-  if(e.code==='KeyZ') P.atkBuf=.15;
+  if(e.repeat && S && S.mode!=='play') return;
+  press(e.code,e.key);
 });
-addEventListener('keyup',e=>{ keys[e.code]=false; });
-addEventListener('blur',()=>{ keys={}; });
-addEventListener('resize',resize);
+addEventListener('keyup',e=>release(e.code));
+// la pausa scatta da sola se si cambia finestra o scheda
+function autoPause(){ keys={}; if(S && S.mode==='play') setPause(true); }
+addEventListener('blur',autoPause);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) autoPause(); });
+function setPause(on){
+  if(!S) return;
+  if(on && S.mode==='play'){ S.mode='pause'; keys={}; document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on')); $('pause').classList.remove('hidden'); }
+  else if(!on && S.mode==='pause'){ S.mode='play'; $('pause').classList.add('hidden'); last=performance.now(); }
+}
+$('pauseBtn').addEventListener('click',()=>{ $('pauseBtn').blur(); setPause(S&&S.mode==='play'); });
+$('resumeBtn').addEventListener('click',()=>{ $('resumeBtn').blur(); setPause(false); });
+// tasti a schermo: ogni dito tiene premuto il suo tasto
+document.querySelectorAll('#touch button').forEach(btn=>{
+  const code=btn.dataset.k;
+  const down=e=>{ e.preventDefault(); try{ btn.setPointerCapture(e.pointerId); }catch(_){} btn.classList.add('on'); press(code); };
+  const up=e=>{ e.preventDefault(); btn.classList.remove('on'); release(code); };
+  btn.addEventListener('pointerdown',down); btn.addEventListener('pointerup',up); btn.addEventListener('pointercancel',up); btn.addEventListener('lostpointercapture',up);
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+});
+function setTouch(on){ $('touch').classList.toggle('hidden',!(on&&IS_TOUCH)); }
+function checkRotate(){ $('rotate').classList.toggle('hidden',!(IS_TOUCH && innerHeight>innerWidth)); if(IS_TOUCH && innerHeight>innerWidth) autoPause(); }
+addEventListener('resize',()=>{ resize(); checkRotate(); });
 $('dialog').addEventListener('click',nextDialog);
 document.querySelectorAll('#judge [data-d]').forEach(b=>b.addEventListener('click',()=>judge(+b.dataset.d)));
 $('startBtn').addEventListener('click',()=>{
-  $('intro').classList.add('hidden'); ['hud','powers','help'].forEach(i=>$(i).classList.remove('hidden'));
-  resetGame(); $('startBtn').blur();
-  showDialog([['Raziel','Azaria. Stanotte la città è piena di ultimi respiri, sparsi per sei vie.'],['Azaria','Tetti, canali, vicoli. Li conosco tutti.'],['Raziel','Allora scegli bene gli incroci. Io osservo.']],()=>{S.mode='play';});
+  $('intro').classList.add('hidden'); ['hud','powers','help','pauseBtn'].forEach(i=>$(i).classList.remove('hidden'));
+  resetGame(); setTouch(true); $('startBtn').blur();
+  showDialog([['Raziel','Azaria. Stanotte la città è piena di ultimi respiri, sparsi per nove vie.'],['Azaria','Tetti, canali, vicoli. Li conosco tutti.'],['Raziel','Allora scegli bene gli incroci. E leggi bene le vite: lassù non mettono i numeri.']],()=>{S.mode='play';});
 });
 $('restartBtn').addEventListener('click',()=>{
   if(new Date()<giuEnd) return; // tre secoli sono tre secoli
   clearInterval(luciTimer); $('endcard').classList.add('hidden'); $('luciline').classList.add('hidden');
-  ['hud','powers','help'].forEach(i=>$(i).classList.remove('hidden')); resetGame(); toast('Tre secoli dopo. Si ricomincia.');
+  ['hud','powers','help','pauseBtn'].forEach(i=>$(i).classList.remove('hidden')); resetGame(S); setTouch(true); toast('Tre secoli dopo. Si ricomincia, e il Cielo si ricorda di te.');
 });
-resize(); requestAnimationFrame(frame);
+resize(); checkRotate(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
