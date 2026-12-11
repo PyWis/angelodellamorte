@@ -65,7 +65,8 @@
   #dialog .who.raziel{color:var(--gold)} #dialog .who.azaria{color:#b9b0d8}
   #dialog .txt{font-size:21px;line-height:1.4}
   #dialog .next{text-align:right;color:var(--dim);font-size:13px;margin-top:6px}
-  #endcard{position:fixed;left:50%;top:26px;transform:translateX(-50%);text-align:center;z-index:9;color:#1e2a38;width:min(640px,92vw)}
+  #endcard{position:fixed;left:50%;top:26px;transform:translateX(-50%);text-align:center;z-index:9;color:#1e2a38;width:min(680px,92vw)}
+  #endcard.light{color:#e8e0d4} #endcard.light button{color:#e8e0d4;border-color:rgba(232,224,212,.4);background:rgba(0,0,0,.3)}
   #endcard h1{margin:0;font-size:40px;letter-spacing:.08em}
   #endcard .sub{font-style:italic;font-size:19px;margin:4px 0 10px}
   #endcard .stats{font-size:17px}
@@ -90,6 +91,12 @@
     #toasts{top:60px} .toast{font-size:14px}
     #pauseBtn{top:8px}
   }
+  #dialog .who.cancelliere{color:#c9b38a} #dialog .who.raziel{color:var(--gold)}
+  .c-save{border-color:rgba(232,201,122,.7);color:var(--gold);font-size:16px} .c-slave{border-color:rgba(154,140,192,.7);color:#b9b0d8;font-size:16px}
+  .jnote{text-align:center;font-style:italic;font-size:16px;margin:4px 0 0}
+  .jnote.blessed{color:var(--gold)} .jnote.infernal{color:#e2826f} .jnote.plague{color:#b7c27a}
+  #plagueRow{margin-top:6px;padding:4px 6px;border:1px solid rgba(183,194,122,.4);color:#c9d38a;font-style:italic;text-align:center}
+  #helpers .d{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#b9b0d8}
   #luciline{position:fixed;bottom:36px;left:50%;transform:translateX(-50%);font-style:italic;font-size:20px;color:#2a3644;z-index:9;transition:opacity .6s;white-space:nowrap}
 </style>
 </head>
@@ -97,12 +104,16 @@
 <canvas id="c"></canvas>
 
 <div id="hud" class="panel hidden">
-  <div class="title">AZARIA <span>· angelo della morte</span></div>
+  <div class="title">AZARIA <span id="rankTitle">· angelo della morte</span></div>
   <div class="row"><span class="street" id="streetName"></span></div>
+  <div class="row">Sentenze giuste <b id="giusti">0</b></div>
   <div class="row">Richiami di Raziel <span id="strikes"></span></div>
   <div class="row">Anime accompagnate <b id="souls">0</b></div>
-  <div class="row covered" title="Ancora non sai a cosa servono"><span>✦ Luce <b>▮▮</b></span><span>◆ Ombra <b>▮▮</b></span></div>
+  <div class="row"><span class="luce">✦ Luce <b id="luce">0</b></span><span class="ombra">◆ Ombra <b id="ombra">0</b></span></div>
+  <div class="row" id="pathRow"></div>
   <div class="row">Sospetto del Cielo <div class="bar"><i id="sosp"></i></div></div>
+  <div id="plagueRow" class="hidden"></div>
+  <div id="helpers"></div>
   <div id="dying"></div>
 </div>
 <div id="powers" class="panel hidden">
@@ -122,7 +133,7 @@
 <div id="intro" class="overlay">
   <div class="card">
     <h1>L'Angelo della Morte</h1>
-    <div class="sub">bozza platform · nove vie, tanti incroci, poco tempo</div>
+    <div class="sub">bozza platform · dodici vie, tanti incroci, poco tempo</div>
     <p>Sei <b>Azaria</b>. La città è una rete di vie collegate da archi. Qualcuno sta per morire in una di queste vie, e devi essere lì al suo ultimo respiro. Se arrivi tardi scende l'Arcangelo <b>Raziel</b> e prende nota. Al terzo richiamo sei licenziata.</p>
     <ul>
       <li><b>Incroci</b>: sotto ogni arco c'è un'insegna con il nome della via e quante anime ci aspettano. Premi <kbd>X</kbd> per prenderla. Nell'angolo c'è la mappa.</li>
@@ -130,7 +141,9 @@
       <li><b>Platform</b>: salta sui tetti e sui balconi; ai palazzi alti si sale dai balconcini sulla facciata. Salti con <kbd>↑</kbd>; tienilo premuto mentre cadi per <b>planare</b>. Attenta ai canali e ai <b>diavoletti</b>: saltagli in testa o colpiscili con la <b>spada d'argento</b> (<kbd>Z</kbd>, premi due volte per la combo).</li>
       <li><b>Ritmo</b>: un nuovo morente circa ogni minuto, e hai tra 80 e 110 secondi per raggiungerlo. Due morti non cadono mai a meno di 20 secondi l'una dall'altra.</li>
       <li><b>Giudizio</b>: quando arrivi, la morte si avvicina più in fretta. Poi leggi la vita, cioè <span style="color:#d9765f">peccati</span> e <span style="color:var(--gold)">opere pie</span>, e scegli Paradiso, Purgatorio o Inferno. Nessuno ti dice quanto pesano: conta il peccato, conta come e quante volte, e contano le ultime parole.</li>
-      <li>Se salvi un dannato il Cielo riempie la città di nuove anime-barriera. Se condanni un giusto cresce il sospetto del Cielo, e al massimo conta come un richiamo. In entrambi i casi qualcosa cambia anche in te: <b class="luce">Luce</b> e <b class="ombra">Ombra</b>. A cosa servano, lo scoprirai.</li>
+      <li>Se salvi un dannato il Cielo riempie la città di nuove anime-barriera. Se condanni un giusto cresce il sospetto del Cielo, e al massimo conta come un richiamo. Nel primo caso guadagni <b class="luce">Luce</b>, nel secondo <b class="ombra">Ombra</b>.</li>
+      <li><b>Carriera</b>: a 10, 25 e 50 sentenze giuste vieni promossa e si aprono nuove vie della città. A 99 arriva la missione finale: <b>la peste</b>, cinque morti tutte insieme. Con due richiami puoi comprare un'indulgenza all'<b>Ufficio Indulgenze</b> in Via dei Sospiri: 30 sentenze giuste per un richiamo.</li>
+      <li><b>Luce</b>: con 20 puoi salvare una vita invece di giudicarla. <b>Ombra</b>: con 10 puoi rendere schiava un'anima, che diventa un angelo della morte al tuo servizio per 666 secondi. Entrambe cambiano per sempre il quartiere in cui le usi.</li>
       <li><b>Pausa</b>: <kbd>P</kbd> o <kbd>Esc</kbd>. Su telefono ci sono i tasti a schermo.</li>
       <li><b>Game over</b>: tre secoli di guardia a Lucifero. Per davvero. Chi resiste li ritrova al ritorno, i suoi punteggi; chi ricarica la pagina ricomincia da zero.</li>
     </ul>
@@ -143,6 +156,7 @@
     <h2 id="jName"></h2>
     <div class="sub" id="jSub"></div>
     <div class="quote" id="jLast"></div>
+    <div class="jnote hidden" id="jNote"></div>
     <div class="cols">
       <div class="works"><h3>Opere pie</h3><ul id="jWorks"></ul></div>
       <div class="sins"><h3>Peccati</h3><ul id="jSins"></ul></div>
@@ -152,16 +166,21 @@
       <button class="c-pur" data-d="1">2 · Purgatorio</button>
       <button class="c-inf" data-d="2">3 · Inferno</button>
     </div>
+    <div class="choices" id="jSpecial">
+      <button class="c-save hidden" data-d="3" id="jSave">4 · ✦ Salva la vita (20 Luce)</button>
+      <button class="c-slave hidden" data-d="4" id="jSlave">5 · ◆ Rendi schiava (10 Ombra)</button>
+    </div>
     <div class="hint">Il tempo è fermo. Per lui, questo istante dura per sempre.</div>
   </div>
 </div>
 
+<div id="ask" class="overlay hidden"><div class="card" style="text-align:center;width:min(520px,92vw)"><h2 id="askTitle"></h2><p id="askText"></p><div class="choices" id="askBtns"></div></div></div>
 <div id="dialog" class="panel hidden"><div class="who" id="dWho"></div><div class="txt" id="dTxt"></div><div class="next" id="dNext">▸ clicca o premi Invio</div></div>
 <div id="endcard" class="hidden">
-  <h1>GIUDECCA</h1>
-  <div class="sub">Cocito, nona cerchia · turno di guardia: giorno <span id="day">1</span> di 109.575</div>
+  <h1 id="endTitle"></h1>
+  <div class="sub" id="endSub"></div>
   <div class="stats" id="endStats"></div>
-  <button id="restartBtn" disabled style="cursor:not-allowed;opacity:.75">Potrai ricominciare tra <span id="countdown">300 anni</span></button>
+  <button id="restartBtn" disabled style="cursor:not-allowed;opacity:.75"><span id="endBtnLbl"></span> <span id="countdown"></span></button>
   <div class="sub" style="font-size:15px;margin-top:8px">Se resisti, al ritorno ritroverai i tuoi punteggi. Se ricarichi la pagina, il Cielo dimentica tutto.</div>
 </div>
 <div id="luciline" class="hidden"></div>
@@ -254,19 +273,27 @@ function makeLife(){
 }
 
 /* ---------------- LA RETE DI VIE ---------------- */
-// w = lunghezza della via; mm = posizione sulla mappa (riquadro 230×140); tallP = quota di palazzi alti
+// w = lunghezza della via; mm = posizione sulla mappa (riquadro 290×140); tallP = quota di palazzi alti
+// tier = grado necessario per entrarci (0 Angelo, 1 Arcangelo, 2 Principato, 3 Virtù)
 const STREETS=[
-  {name:'Via dei Sospiri',short:'Sospiri',hue:220,w:5200,mm:[115,70]},
-  {name:'Vicolo dei Tintori',short:'Tintori',hue:262,w:4400,mm:[30,24]},
-  {name:'Riva del Canale',short:'Riva',hue:204,w:5000,mm:[28,118],gapP:.34},
-  {name:'Piazza del Duomo',short:'Duomo',hue:228,w:4600,mm:[200,118],dome:true,tallP:.6},
-  {name:'Borgo dei Conciatori',short:'Conciatori',hue:28,w:4600,mm:[115,14]},
-  {name:'Salita dei Tetti',short:'Tetti',hue:214,w:5400,mm:[200,24],bldP:.5,tallP:.65},
-  {name:'Ponte dei Lamenti',short:'Lamenti',hue:240,w:4400,mm:[115,126],gapP:.3},
-  {name:'Calle dei Mercanti',short:'Mercanti',hue:38,w:5000,mm:[55,70],bldP:.4},
-  {name:'Fondamenta degli Incurabili',short:'Incurabili',hue:190,w:4800,mm:[175,70],gapP:.28},
+  {name:'Via dei Sospiri',short:'Sospiri',hue:220,w:5200,mm:[145,70],tier:0,office:true},
+  {name:'Vicolo dei Tintori',short:'Tintori',hue:262,w:4400,mm:[60,24],tier:1},
+  {name:'Riva del Canale',short:'Riva',hue:204,w:5000,mm:[58,118],gapP:.34,tier:1},
+  {name:'Piazza del Duomo',short:'Duomo',hue:228,w:4600,mm:[230,118],dome:true,tallP:.6,tier:2},
+  {name:'Borgo dei Conciatori',short:'Conciatori',hue:28,w:4600,mm:[145,14],tier:0},
+  {name:'Salita dei Tetti',short:'Tetti',hue:214,w:5400,mm:[230,24],bldP:.5,tallP:.65,tier:2},
+  {name:'Ponte dei Lamenti',short:'Lamenti',hue:240,w:4400,mm:[145,126],gapP:.3,tier:0},
+  {name:'Calle dei Mercanti',short:'Mercanti',hue:38,w:5000,mm:[85,70],bldP:.4,tier:0},
+  {name:'Fondamenta degli Incurabili',short:'Incurabili',hue:190,w:4800,mm:[205,70],gapP:.28,tier:0},
+  {name:'Rio della Pietà',short:'Pietà',hue:200,w:5200,mm:[14,70],gapP:.3,tier:3},
+  {name:'Corte dei Miracoli',short:'Miracoli',hue:300,w:5000,mm:[282,118],bldP:.45,tier:3},
+  {name:'Salizada del Lazzaretto',short:'Lazzaretto',hue:90,w:5600,mm:[282,24],tallP:.5,tier:3},
 ];
-const EDGES=[[0,7],[0,8],[0,4],[0,6],[7,1],[7,2],[1,4],[4,5],[5,8],[8,3],[3,6],[6,2],[1,2],[5,3]];
+const EDGES=[[0,7],[0,8],[0,4],[0,6],[7,1],[7,2],[1,4],[4,5],[5,8],[8,3],[3,6],[6,2],[1,2],[5,3],[9,1],[9,2],[9,7],[10,3],[10,11],[11,5],[11,8]];
+// promozioni: a quante sentenze giuste, e il nome del coro angelico
+const RANKS=[{at:0,name:'Angelo'},{at:10,name:'Arcangelo'},{at:25,name:'Principato'},{at:50,name:'Virtù'}];
+const PESTE_AT=99, INDULGENZA=30, LUCE_SALVA=20, OMBRA_SCHIAVA=10, SCHIAVA_T=666, BENEDETTI_FINE=50, INFERNALI_FINE=8;
+const unlocked=i=>STREETS[i].tier<=S.rank;
 
 function genWorld(){
   for(const st of STREETS){ st.arches=[]; }
@@ -276,10 +303,14 @@ function genWorld(){
     nb.forEach((to,k)=>st.arches.push({x:Math.round(420+(st.w-800)*(k+.5)/nb.length),to}));
   }
   STREETS.forEach((st,id)=>st.arches.forEach(a=>{ a.toX=STREETS[a.to].arches.find(b=>b.to===id).x; }));
+  for(const st of STREETS){ st.office=null; st.blessed=false; st.infernal=false; st.saved=[];
+    if(STREETS.indexOf(st)===0){ const xs=st.arches.map(a=>a.x).sort((a,b)=>a-b); let best=0,bx=0;
+      for(let i=0;i<xs.length-1;i++) if(xs[i+1]-xs[i]>best){ best=xs[i+1]-xs[i]; bx=(xs[i]+xs[i+1])/2; }
+      st.office={x:Math.round(bx)}; } }
   STREETS.forEach(genStreet);
 }
 function genStreet(st){
-  const res=st.arches.map(a=>[a.x-150,a.x+150]); res.push([0,450],[st.w-320,st.w]);
+  const res=st.arches.map(a=>[a.x-150,a.x+150]); res.push([0,450],[st.w-320,st.w]); if(st.office) res.push([st.office.x-230,st.office.x+230]);
   const isRes=(a,b)=>res.some(([r0,r1])=>b>r0&&a<r1);
   st.solids=[]; st.plats=[]; st.lamps=[]; st.imps=[]; st.grounds=[];
   const gapP=st.gapP||.18, bldP=st.bldP||.3;
@@ -329,6 +360,7 @@ function addBarrier(st){
     if(st.barriers.some(b=>Math.abs(b.x-x)<450)) continue;
     if(S && STREETS.indexOf(st)===S.street && P && Math.abs(P.x-x)<500) continue;
     if(st.plats.some(p=>p.bal && x>p.x-40 && x<p.x+p.w+40)) continue;
+    if(st.office && Math.abs(st.office.x-x)<260) continue;
     if(dying && dying.some(d=>STREETS[d.street]===st && Math.abs(d.x-x)<80)) continue;
     st.barriers.push({x,hp:3,max:3,alive:true,hurt:0,die:0,ph:rnd(0,9),respawn:0}); return true;
   }
@@ -339,19 +371,19 @@ function blockedAt(st,x,y){ return st.solids.some(s=>s.k!=='ground'&&x>s.x&&x<s.
 
 /* ---------------- STATO ---------------- */
 let S=null,P=null,dying=[],effects=[],keys={};
-// Punteggi di carriera: dopo i 300 anni di Giudecca si ricomincia e questi restano.
+// Punteggi di carriera: dopo un finale con conto alla rovescia (300 anni, 999 anni…) si ricomincia e questi restano.
 // Non vengono salvati da nessuna parte (niente localStorage): se si ricarica la pagina si resetta tutto.
-const CARRIERA=['souls','luce','ombra','giusti','miseri','ire','turni'];
+const CARRIERA=['souls','luce','ombra','giusti','miseri','ire','turni','rank','benedetti','dannati','indulgenze','pesteVinta','amato'];
 function resetGame(carry){
   P=null; dying=[]; effects=[]; keys={}; judging=null; dlg=null;   // niente stato rimasto dalla partita precedente
-  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,sosp:0,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0};
-  if(carry) for(const k of CARRIERA) S[k]=carry[k]||0;
+  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,sosp:0,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0,
+     rank:0,benedetti:0,dannati:0,indulgenze:0,pesteVinta:false,amato:null,peste:null,helpers:[],ending:null};
+  if(carry) for(const k of CARRIERA) S[k]=carry[k]??S[k];
   genWorld();
   P={x:150,y:GY,vx:0,vy:0,facing:1,onGround:true,coyote:0,buf:0,gliding:false,stun:0,inv:0,dropT:0,safe:{x:150,y:GY},
      phase:0,pose:null,hair:[],tail:[],atk:false,atkT:0,atkKind:1,atkBuf:0,lastAtkEnd:-9,hit:new Set(),landT:0,hurtT:0};
   P.pose=null; updatePose(0,0); initChains();
-  dying=[]; effects=[];
-  spawnDying(0, 900);
+  spawnDying({street:0,x:900});
   updateHUD();
 }
 function surfacesOf(st){
@@ -361,26 +393,33 @@ function surfacesOf(st){
   for(const p of st.plats) if(p.w>85) s.push({x:p.x,y:p.y,w:p.w});
   return s;
 }
-// un nuovo morente ogni 50-75 s; 80-110 s per raggiungerlo (la città è grande); mai due morti a meno di 20 s l'una dall'altra
+// un nuovo morente ogni 50-75 s (più spesso ai gradi alti); 80-110 s per raggiungerlo; mai due morti a meno di 20 s l'una dall'altra
 function pickTimer(){
   const ok=t=>dying.every(d=>Math.abs(d.t-t)>=20);
   for(let k=0;k<40;k++){ const t=rnd(80,110); if(ok(t)) return t; }
   for(let t=80;t<=110;t+=.5) if(ok(t)) return t;
   return null;
 }
-function spawnDying(forceStreet, forceX){
-  const maxT=pickTimer(); if(maxT===null) return false;
+const spawnGap=()=>[[50,75],[45,68],[40,60],[35,52]][S.rank];
+// o = {street, x, t, plague}
+function spawnDying(o={}){
+  const maxT=o.t??pickTimer(); if(maxT===null) return false;
+  let forceX=o.x;
+  const open=STREETS.map((_,i)=>i).filter(unlocked);
   for(let t=0;t<200;t++){
-    const sid = forceStreet!==undefined ? forceStreet : ri(0,STREETS.length-1), st=STREETS[sid];
+    const sid = o.street!==undefined ? o.street : pick(open), st=STREETS[sid];
     let x,y;
     if(forceX!==undefined && t<5){ x=forceX; y=GY; if(blockedAt(st,x,y-2)||!st.grounds.some(g=>x>g.x+20&&x<g.x+g.w-20)) { forceX=undefined; continue; } }
     else { const su=pick(surfacesOf(st)); if(su.w<70) continue; x=rnd(su.x+28,su.x+su.w-28); y=su.y;
       if(su.ground && blockedAt(st,x,y-2)) continue; }
     if(st.arches.some(a=>Math.abs(a.x-x)<90)) continue;
+    if(st.office && Math.abs(st.office.x-x)<120) continue;
     if(st.barriers.some(b=>Math.abs(b.x-x)<70)) continue;
     if(sid===S.street && Math.abs(x-P.x)<450 && forceX===undefined) continue;
     if(dying.some(d=>d.street===sid&&Math.abs(d.x-x)<200)) continue;
-    dying.push({street:sid,x,y,t:maxT,maxT,life:makeLife(),cloth:pick(['#5a5f6e','#6b5d55','#4f5d6b','#6a6a5a','#5d4f62','#59625a']),hair:pick(['#2b241f','#6b6058','#b8b2aa','#1a1a1a','#7a5a3a'])});
+    if(st.saved.some(v=>Math.abs(v.x-x)<80)) continue;
+    const life=makeLife(); if(o.plague) life.causa='la peste';
+    dying.push({street:sid,x,y,t:maxT,maxT,life,plague:!!o.plague,cloth:pick(['#5a5f6e','#6b5d55','#4f5d6b','#6a6a5a','#5d4f62','#59625a']),hair:pick(['#2b241f','#6b6058','#b8b2aa','#1a1a1a','#7a5a3a'])});
     return true;
   }
   return false;
@@ -488,9 +527,10 @@ function update(dt){
     d.present = d.street===S.street && Math.abs(d.x-P.x)<55 && Math.abs(d.y-P.y)<70;
     d.t-=dt*(d.present?4:1);
   }
+  if(updateHelpers(dt,st)) return;
   const dead=dying.find(d=>d.t<=0); if(dead){ resolveDeath(dead); return; }
   S.spawnT-=dt;
-  if(S.spawnT<=0) S.spawnT = spawnDying() ? rnd(50,75) : 3;
+  if(S.spawnT<=0) S.spawnT = spawnDying() ? rnd(...spawnGap()) : 3;
   // camera
   VW=W/SC; const target=P.x-VW*.42;
   camX = st.w<VW ? (st.w-VW)/2 : clamp(camX+(target-camX)*Math.min(1,dt*8),0,st.w-VW);
@@ -498,6 +538,7 @@ function update(dt){
 function nearArch(){ const st=STREETS[S.street]; return st.arches.find(a=>Math.abs(a.x-P.x)<42 && P.onGround && P.y===GY); }
 function enterArch(){
   const a=nearArch(); if(!a||S.mode!=='play') return;
+  if(!unlocked(a.to)){ toast(`${STREETS[a.to].name} è riservata al grado di ${RANKS[STREETS[a.to].tier].name}.`); return; }
   shiftChains(a.toX-P.x,GY-P.y); S.street=a.to; P.x=a.toX; P.y=GY; P.vx=0; P.vy=0; P.safe={x:P.x,y:GY}; S.fade=1;
   VW=W/SC; const st=STREETS[S.street]; camX=st.w<VW?(st.w-VW)/2:clamp(P.x-VW*.42,0,st.w-VW);
   updateHUD();
@@ -505,29 +546,137 @@ function enterArch(){
 
 /* ---------------- MORTE / GIUDIZIO / RICHIAMI ---------------- */
 let judging=null;
+const oa=(f,m,w)=>f?w:m;   // desinenza al femminile o al maschile
+// quale destino merita un'anima: le vie benedette e quelle infernali decidono al posto della vita (tranne durante la peste)
+function verdictFor(d){ const st=STREETS[d.street]; if(d.plague) return {dest:d.life.deserved,forced:null};
+  if(st.infernal) return {dest:2,forced:'infernal'}; if(st.blessed) return {dest:0,forced:'blessed'}; return {dest:d.life.deserved,forced:null}; }
 function resolveDeath(d){
-  if(d.present) openJudgment(d);
-  else { dying=dying.filter(x=>x!==d); effects.push({type:'beam',x:d.x,y:d.y,t:0,dur:3,street:d.street}); strike('late',d); }
+  if(d.present){ openJudgment(d); return; }
+  dying=dying.filter(x=>x!==d);
+  // un angelo schiavo accompagna chi Azaria non raggiunge (ma la peste è affar suo)
+  const h=S.helpers[0];
+  if(h && !d.plague){ const v=verdictFor(d); S.souls++; effects.push({type:'soul',x:d.x,y:d.y,t:0,dur:2.6,dest:v.dest,street:d.street});
+    toast(`${h.nome}, l'angelo al tuo servizio, accompagna ${d.life.nome}.`); return; }
+  effects.push({type:'beam',x:d.x,y:d.y,t:0,dur:3,street:d.street});
+  if(d.plague){ S.peste.left--; S.peste.fail=true; }
+  strike('late',d);
 }
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 function openJudgment(d){
-  S.mode='judge'; judging=d; const L=d.life;
-  $('jName').textContent=L.nome; $('jSub').textContent=`${L.eta} anni, ${L.mestiere}. Muore di ${L.causa}. · ${STREETS[d.street].name}`;
+  S.mode='judge'; judging=d; const L=d.life, st=STREETS[d.street], v=verdictFor(d);
+  $('jName').textContent=L.nome; $('jSub').textContent=`${L.eta} anni, ${L.mestiere}. Muore di ${L.causa}. · ${st.name}`;
   $('jLast').textContent=`«${L.ultime}»`;
   // nessun numero: solo la vita. Il peso di ogni gesto lo deve capire Azaria.
   $('jWorks').innerHTML=L.os.map(o=>`<li>${cap(o.txt)}.</li>`).join('')||'<li><em>nessuna che qualcuno ricordi</em></li>';
   $('jSins').innerHTML=L.ps.map(p=>`<li><b>${p.cat}</b>: ${p.txt}.</li>`).join('')||'<li><em>nessuno che valga la pena ricordare</em></li>';
+  const note=$('jNote'); note.className='jnote';
+  if(d.plague) { note.textContent=`La peste · anima ${6-S.peste.left} di 5. Ogni sentenza deve essere giusta.`; note.classList.add('plague'); }
+  else if(v.forced==='blessed'){ note.textContent=`✦ Questa via è benedetta da ${st.saved[0]?.life.nome||'una vita salvata'}: qui ogni anima merita il Paradiso.`; note.classList.add('blessed'); }
+  else if(v.forced==='infernal'){ note.textContent='◆ Questa via è infernale: qui ogni anima merita l\'Inferno.'; note.classList.add('infernal'); }
+  else note.classList.add('hidden');
+  $('jSave').classList.toggle('hidden',d.plague||S.luce<LUCE_SALVA);
+  $('jSlave').classList.toggle('hidden',d.plague||S.ombra<OMBRA_SCHIAVA);
   $('judge').classList.remove('hidden');
 }
 function judge(dest){
-  const d=judging; if(!d) return; judging=null; $('judge').classList.add('hidden');
-  dying=dying.filter(x=>x!==d); effects.push({type:'soul',x:d.x,y:d.y,t:0,dur:2.6,dest,street:d.street});
-  S.souls++; const delta=d.life.deserved-dest, pL=S.luce, pO=S.ombra;
-  if(delta===0){ S.giusti++; S.sosp=Math.max(0,S.sosp-15); toast('Sentenza giusta. Il Cielo approva in silenzio.'); }
-  else if(delta>0){ S.miseri++; S.luce+=delta; for(let k=0;k<delta;k++) addBarrier(pick(STREETS)); toast('Misericordia per chi non la meritava. Il Cielo ti mette alla prova: nuove anime-barriera in città.'); }
-  else { S.ire++; S.ombra-=delta; S.sosp+=30*(-delta); toast('Hai condannato un\'anima migliore del suo destino. Il sospetto cresce.'); }
+  const d=judging; if(!d) return;
+  if(dest===3 && (d.plague||S.luce<LUCE_SALVA)) return;
+  if(dest===4 && (d.plague||S.ombra<OMBRA_SCHIAVA)) return;
+  judging=null; $('judge').classList.add('hidden'); dying=dying.filter(x=>x!==d);
+  if(dest===3) return saveLife(d);
+  if(dest===4) return enslave(d);
+  effects.push({type:'soul',x:d.x,y:d.y,t:0,dur:2.6,dest,street:d.street});
+  S.souls++; const v=verdictFor(d), delta=v.dest-dest;
+  if(delta===0 && v.forced==='blessed'){ S.benedetti++; toast(`Un'anima della via benedetta sale in Paradiso. (${S.benedetti}/${BENEDETTI_FINE})`); }
+  else if(delta===0 && v.forced==='infernal'){ S.dannati++; toast('La via infernale reclama la sua anima.'); }
+  else if(delta===0){ S.giusti++; S.sosp=Math.max(0,S.sosp-15); toast('Sentenza giusta. Il Cielo approva in silenzio.'); }
+  else if(delta>0){ S.miseri++; S.luce+=delta; const open=STREETS.filter((_,i)=>unlocked(i)); for(let k=0;k<delta;k++) addBarrier(pick(open)); toast(`Misericordia per chi non la meritava. +${delta} Luce · il Cielo ti mette alla prova: nuove anime-barriera in città.`); }
+  else { S.ire++; S.ombra-=delta; S.sosp+=20*(-delta); toast(`Hai condannato un'anima migliore del suo destino. +${-delta} Ombra · il sospetto cresce.`); }
+  if(d.plague){ S.peste.left--; if(delta===0) S.peste.ok++; else S.peste.fail=true; }
+  updateHUD(); checkProgress();
+}
+// Luce: la vita non muore. Resta nella sua via e la benedice.
+function saveLife(d){
+  S.luce-=LUCE_SALVA; const st=STREETS[d.street], L=d.life;
+  st.saved.push({x:d.x,y:d.y,life:L,cloth:d.cloth,hair:d.hair,ph:rnd(0,9)}); st.blessed=true; st.infernal=false;
+  const primo=!S.amato; if(primo) S.amato={nome:L.nome,f:L.f,cloth:d.cloth,hair:d.hair};
+  effects.push({type:'beam',x:d.x,y:d.y,t:0,dur:3,street:d.street});
   updateHUD();
-  if(S.sosp>=100){ S.sosp=0; strike('sosp'); } else S.mode='play';
+  showDialog([[L.nome,`Non… non sono mort${oa(L.f,'o','a')}?`],['Azaria','No. Non stanotte, e non in questa via.'],
+    [L.nome,primo?'Allora resterò qui. Ogni volta che passerete, io ci sarò.':'Grazie. Non lo dimenticherò.'],
+    ['Raziel',`Hai fermato una morte, Azaria. ${st.name} è benedetta: d'ora in poi chi muore qui merita il Paradiso. Ma queste anime non le conto come sentenze giuste.`]],checkProgress);
+}
+// Ombra: l'anima diventa un angelo della morte al servizio di Azaria per 666 secondi
+function enslave(d){
+  S.ombra-=OMBRA_SCHIAVA; const L=d.life;
+  S.helpers.push({nome:L.nome,f:L.f,street:d.street,t:SCHIAVA_T,x:P.x-40,y:P.y,cd:0});
+  effects.push({type:'soul',x:d.x,y:d.y,t:0,dur:2.6,dest:2,street:d.street});
+  updateHUD();
+  showDialog([['Azaria',`${L.nome}. Non andrai da nessuna parte. Lavorerai per me.`],[L.nome,`Per quanto tempo?`],['Azaria','Seicentosessantasei secondi. Poi vedremo.'],
+    [L.nome,'Ho sempre voluto delle ali. Le volevo bianche.']],checkProgress);
+}
+function updateHelpers(dt,st){
+  for(const h of S.helpers){
+    h.t-=dt; const tx=P.x-P.facing*(46+S.helpers.indexOf(h)*34), ty=P.y-30+Math.sin(S.time*2+h.t)*6;
+    h.x+=(tx-h.x)*Math.min(1,dt*4); h.y+=(ty-h.y)*Math.min(1,dt*4); h.cd-=dt;
+    if(h.cd<=0) for(const im of st.imps) if(im.alive && Math.abs(im.x-h.x)<90 && Math.abs(im.y-P.y)<60){
+      im.alive=false; im.die=0; im.respawn=rnd(25,45); im.kv=(im.x>h.x?1:-1)*280; im.kvy=-320; h.cd=1.2;
+      effects.push({type:'spark',x:im.x,y:im.y-16,t:0,dur:.3,street:S.street}); break; }
+  }
+  const done=S.helpers.find(h=>h.t<=0); if(!done) return false;
+  S.helpers=S.helpers.filter(h=>h!==done);
+  const hs=STREETS[done.street]; hs.infernal=true; hs.blessed=false;
+  showDialog([[done.nome,'Il mio tempo è finito. Torno da dove vengo.'],[done.nome,`E porto con me ${hs.name}. Da stanotte è nostra.`],
+    ['Raziel',`${hs.name} è diventata infernale. Ne mancano ${Math.max(0,INFERNALI_FINE-infernali())} perché la città sia sua, Azaria.`]],checkProgress);
+  return true;
+}
+const infernali=()=>STREETS.filter(s=>s.infernal).length;
+
+/* ---------- carriera: promozioni, peste, finali ---------- */
+// dopo ogni evento si controlla cosa succede, un evento alla volta
+function checkProgress(){
+  if(S.mode==='ending') return;
+  if(S.sosp>=100){ S.sosp=0; strike('sosp'); return; }
+  if(S.benedetti>=BENEDETTI_FINE){ finaleFerie(); return; }
+  if(infernali()>=INFERNALI_FINE){ finaleSindaco(); return; }
+  if(S.peste && S.peste.left<=0){
+    if(!S.peste.fail){ S.peste=null; S.pesteVinta=true; finalePodesta(); return; }
+    S.peste=null; showDialog([['Raziel','La peste ha vinto questo giro. Non tutte le sentenze erano giuste.'],['Raziel','Cinque nuove anime. Ricominciamo la quarantena.']],startPeste); return; }
+  const next=RANKS[S.rank+1];
+  if(next && S.giusti>=next.at){ promote(); return; }
+  if(!S.peste && !S.pesteVinta && S.giusti>=PESTE_AT){
+    showDialog([['Raziel','Novantanove sentenze giuste. Il Cielo ha scelto la centesima, e non ti piacerà.'],['Raziel','La peste. Cinque anime, sparse per la città, tutte stanotte. Ogni sentenza deve essere giusta.'],
+      ['Azaria','E se ne sbaglio una?'],['Raziel','Si ricomincia la quarantena. Gli altri morenti li prendo io: tu pensa a questi cinque.']],startPeste); return; }
+  S.mode='play';
+}
+const PROMO=[null,
+  [['Raziel','Dieci sentenze giuste. Da stanotte sei Arcangelo. Come me.'],['Azaria','Quindi ora posso darti del tu?'],['Raziel','Mi davi già del tu.'],['Raziel','Si aprono il Vicolo dei Tintori e la Riva del Canale.']],
+  [['Raziel','Venticinque. Principato. Hai giurisdizione su Duomo e Tetti.'],['Azaria','Principessa?'],['Raziel','Principato. È un coro angelico, non una fiaba.']],
+  [['Raziel','Cinquanta. Virtù. Ti affidano il Rio della Pietà, la Corte dei Miracoli e il Lazzaretto.'],['Azaria','Il Lazzaretto? Perché proprio il Lazzaretto?'],['Raziel','Lo scoprirai.']]];
+function promote(){
+  S.rank++; updateHUD();
+  showDialog(PROMO[S.rank],()=>{ toast(`Promozione: ${RANKS[S.rank].name}. Nuove vie aperte sulla mappa.`); checkProgress(); });
+}
+function startPeste(){
+  dying=[]; S.peste={left:5,ok:0,fail:false}; S.spawnT=Infinity;
+  const open=shuffle(STREETS.map((_,i)=>i).filter(unlocked));
+  for(let k=0;k<5;k++) spawnDying({street:open[k%open.length],t:110+k*20,plague:true});
+  updateHUD(); S.mode='play'; toast('La peste è in città. Cinque ultimi respiri.');
+}
+// Ufficio Indulgenze, in Via dei Sospiri
+function nearOffice(){ const st=STREETS[S.street]; return st.office && Math.abs(st.office.x-P.x)<45 && P.onGround && P.y===GY; }
+function openOffice(){
+  if(S.strikes<2){ showDialog([['Cancelliere',`L'Ufficio Indulgenze riceve solo chi ha due richiami. Lei ne ha ${S.strikes}.`],['Cancelliere','Torni quando sarà davvero nei guai.']],()=>{S.mode='play';}); return; }
+  if(S.giusti<INDULGENZA){ showDialog([['Cancelliere',`Un richiamo costa ${INDULGENZA} sentenze giuste. Lei ne ha ${S.giusti}.`],['Azaria','Non fate sconti?'],['Cancelliere','Questo è il Cielo, non il mercato.']],()=>{S.mode='play';}); return; }
+  ask('Ufficio Indulgenze',`Cancellare un richiamo di Raziel in cambio di ${INDULGENZA} sentenze giuste? Le sentenze spese non contano più per arrivare alla peste. I gradi già ottenuti restano.`,
+    [['1 · Firma',()=>{ S.giusti-=INDULGENZA; S.strikes--; S.indulgenze++; updateHUD();
+        showDialog([['Cancelliere','Timbro. Firma. Controfirma. Il richiamo non è mai esistito.'],['Raziel','Un\'indulgenza. Lassù non se ne vendeva una da secoli.'],['Azaria','È stata una spesa necessaria.']],()=>{S.mode='play';}); }],
+     ['2 · Lascia stare',()=>{S.mode='play';}]]);
+}
+function ask(title,text,btns){
+  S.mode='ask'; $('askTitle').textContent=title; $('askText').textContent=text; const box=$('askBtns'); box.innerHTML='';
+  S.askBtns=btns.map(([lbl,fn])=>{ const b=document.createElement('button'); b.textContent=lbl; b.onclick=()=>{ $('ask').classList.add('hidden'); fn(); }; box.appendChild(b); return b; });
+  $('ask').classList.remove('hidden');
 }
 const FINALE=[
   ['Raziel','Tre. Tre volte ho dovuto sporcarmi le ali al posto tuo. Sei sollevata dall\'incarico.'],
@@ -543,24 +692,72 @@ function strike(kind,d){
   if(S.strikes>=3) lines=[kind==='late'?['Raziel',`${nm}, in ${via}. Di nuovo un'anima ${solo} nel buio, e di nuovo sono sceso io.`]:['Raziel','Le tue sentenze odorano di zolfo fin lassù.'],...FINALE];
   else if(kind==='sosp') lines=[['Raziel','Ho letto i registri delle tue sentenze. Odorano di zolfo.'],['Raziel','Lo conto come un richiamo. E smettila di sorridere.'],['Azaria','Non sorridevo. Era una smorfia di dolore.']];
   else if(S.strikes===1) lines=[['Raziel',`${nm} ha aspettato da ${solo} nel buio, in ${via}. Sono sceso io. Non farmi scendere di nuovo, Azaria.`],['Azaria','Ho preso l\'incrocio sbagliato.']];
-  else lines=[['Raziel',`Seconda volta. ${nm}, in ${via}. Lassù cominciano a fare domande, e io comincio a non avere risposte.`],['Azaria','Dì loro che stavo saltando sui tetti per arrivare.'],['Raziel','Lo dirò. Non ci crederanno.']];
-  showDialog(lines,()=>{ if(S.strikes>=3) toGiudecca(); else S.mode='play'; });
+  else lines=[['Raziel',`Seconda volta. ${nm}, in ${via}. Lassù cominciano a fare domande, e io comincio a non avere risposte.`],['Azaria','Dì loro che stavo saltando sui tetti per arrivare.'],['Raziel','Lo dirò. Non ci crederanno.'],
+    ['Raziel','Se vuoi rimediare, in Via dei Sospiri c\'è l\'Ufficio Indulgenze. Costa caro.']];
+  showDialog(lines,()=>{ if(S.strikes>=3) showEnding('giudecca'); else checkProgress(); });
 }
 let dlg=null;
 function showDialog(lines,done){ S.mode='dialog'; dlg={lines,i:0,done}; renderDialog(); $('dialog').classList.remove('hidden'); }
 function renderDialog(){ const [w,t]=dlg.lines[dlg.i]; $('dWho').textContent=w; $('dWho').className='who '+w.toLowerCase(); $('dTxt').textContent='«'+t+'»'; }
 function nextDialog(){ if(!dlg) return; dlg.i++; if(dlg.i>=dlg.lines.length){ const d=dlg.done; dlg=null; $('dialog').classList.add('hidden'); d(); } else renderDialog(); }
 
-const LUCI=['Lucifero sbadiglia. Il ghiaccio trema.','Lucifero conta i dannati. Di nuovo. Sono sempre tre.','Lucifero ti chiede se conosci un indovinello nuovo. Non lo conosci.','Lucifero sbatte le ali. Il vento gela il Cocito. Di nuovo.','Lucifero sospira: «Anche tu qui per tre secoli?»','Lucifero prova a fischiettare. Non ci riesce: ha la bocca piena.','Qui non ci sono incroci. Solo ghiaccio.'];
-let luciTimer=null, giuT0=0, giuStart=null, giuEnd=null;
-function toGiudecca(){
-  S.mode='giudecca'; S.turni++; giuT0=performance.now()/1000; setTouch(false);
-  giuStart=new Date(); giuEnd=new Date(giuStart); giuEnd.setFullYear(giuEnd.getFullYear()+300);
-  ['hud','powers','help','pauseBtn'].forEach(i=>$(i).classList.add('hidden'));
-  $('endStats').innerHTML=`Anime accompagnate: <b>${S.souls}</b> · giuste ${S.giusti} · misericordie ${S.miseri} · condanne ingiuste ${S.ire}`+(S.turni>1?`<br><em>Turni di guardia alla Giudecca: ${S.turni}</em>`:'');
+/* ---------- i quattro finali ---------- */
+function finalePodesta(){
+  showDialog([['Raziel','Cinque su cinque. La peste è passata, e nessuna anima è finita nel posto sbagliato.'],['Raziel','Il Cielo ti eleva: sei Potestà.'],
+    ['Azaria','Podestà? Mi danno una città da governare?'],['Raziel','Potestà, con la t. È un coro angelico. Ma va bene, chiamala come vuoi.'],
+    ['Raziel','C\'è solo un dettaglio: per insediarti devi prendere la laurea in Teologia, in Paradiso.'],['Azaria','E quando è il prossimo appello?'],
+    ['Raziel','Tra novecentonovantanove anni.'],['Raziel','Studia.']],()=>showEnding('podesta'));
+}
+function finaleFerie(){
+  const A=S.amato||{nome:'qualcuno',f:false}, a=A.nome.split(' ')[0];
+  showDialog([['Raziel',`Cinquanta anime in Paradiso senza passare dal giudizio. Lassù vogliono sapere perché.`],['Azaria',`Per ${a}. Ogni volta che passavo per la sua via, mi aspettava.`],
+    [A.nome,`Ti aspettavo, sì. Mi hai salvat${oa(A.f,'o','a')} la vita: il minimo era guardarti passare.`],['Raziel','Siete… innamorati?'],
+    ['Azaria','Prendo le ferie arretrate. Duemila anni.'],['Raziel','E che cosa farete, per duemila anni?'],
+    [A.nome,'C\'è un cartone animato su un albergo all\'inferno. Lo guardiamo dall\'inizio.'],['Raziel','Un albergo… all\'Inferno.'],['Azaria','Fidati. Ha delle canzoni bellissime.']],()=>showEnding('ferie'));
+}
+function finaleSindaco(){
+  showDialog([['Raziel',`${INFERNALI_FINE} quartieri infernali. Sulla terra. Sotto la tua sorveglianza.`],['Azaria','Non l\'ho fatto apposta. Cioè, sì.'],
+    ['Raziel','Restituisci le ali.'],['Azaria','E adesso che cosa sono?'],['Il popolo','AZARIA! AZARIA! AZARIA SINDACO!'],
+    ['Raziel','Regina dell\'Inferno sulla terra. E ti hanno eletta al primo turno.'],['Azaria','Sindaco. Tutto qui?'],['Raziel','È la stessa cosa, ma con più riunioni.']],()=>showEnding('sindaco'));
+}
+const ENDINGS={
+  giudecca:{title:'GIUDECCA',sub:'Cocito, nona cerchia · turno di guardia: giorno {day} di {tot}',years:300,btn:'Potrai ricominciare tra',light:false,
+    lines:['Lucifero sbadiglia. Il ghiaccio trema.','Lucifero conta i dannati. Di nuovo. Sono sempre tre.','Lucifero ti chiede se conosci un indovinello nuovo. Non lo conosci.','Lucifero sbatte le ali. Il vento gela il Cocito. Di nuovo.','Lucifero sospira: «Anche tu qui per tre secoli?»','Lucifero prova a fischiettare. Non ci riesce: ha la bocca piena.','Qui non ci sono incroci. Solo ghiaccio.']},
+  podesta:{title:'PODESTÀ (CON RISERVA)',sub:'Paradiso, Cielo del Sole · Facoltà di Teologia · studentessa fuori corso, giorno {day} di {tot}',years:999,btn:'Prossimo appello tra',light:false,
+    lines:['San Tommaso ha aggiunto un capitolo alla Summa. Fa parte del programma.','Beatrice ti presta gli appunti. Sono in terzine.','Hai sottolineato la prima pagina. Mancano 998 anni.','Dante si è iscritto al tuo stesso corso. Fa domande. Tante.','Il programma d\'esame è stato aggiornato: ora comprende anche il Purgatorio.','Raziel ti scrive: «Studi?» Rispondi: «Sì.» Non è vero.','In biblioteca il silenzio è eterno. Letteralmente.']},
+  ferie:{title:'FERIE',sub:'Divano, nessun cerchio in particolare · episodio {day} di {tot}',years:2000,btn:'Rientro in servizio tra',light:true,
+    lines:['Episodio 4. Azaria tifa per i demoni.','{a} piange alla canzone. Di nuovo.','Raziel scrive: «Avete finito?» Nessuno risponde.','Il cartone è stato rinnovato per un\'altra stagione.','{a} chiede se all\'Inferno gli alberghi sono così. Azaria non risponde.','Popcorn. Ali piegate. Nessun ultimo respiro.']},
+  sindaco:{title:'SINDACO',sub:'Palazzo del Comune · giorno {day} del mandato di {tot}',years:5,btn:'Prossime elezioni tra',light:true,
+    lines:['Prima ordinanza: gli incroci si pagano.','Lucifero manda un telegramma di congratulazioni dal ghiaccio.','Riunione di giunta alle sette. Del mattino. Ogni mattino.','I diavoletti chiedono il posto fisso.','Ti mancano le ali. Prendi la carrozza comunale.','Sondaggio: gradimento al 666 per cento.']},
+};
+const ENDINGS_BACK={giudecca:'Tre secoli dopo',podesta:'Novecentonovantanove anni dopo. Bocciata',ferie:'Le ferie sono finite',sindaco:'Il mandato è scaduto'};
+let luciTimer=null, endT0=0, endStart=null, endEnd=null;
+function showEnding(key){
+  const E=ENDINGS[key]; S.mode='ending'; S.ending=key; if(key==='giudecca') S.turni++;
+  endT0=performance.now()/1000; setTouch(false);
+  endStart=new Date(); endEnd=new Date(endStart); endEnd.setFullYear(endEnd.getFullYear()+E.years);
+  ['hud','powers','help','pauseBtn','judge','dialog','ask'].forEach(i=>$(i).classList.add('hidden')); $('toasts').innerHTML='';
+  const tot=Math.round(E.years*365.25).toLocaleString('it-IT');
+  $('endTitle').textContent=E.title; $('endSub').innerHTML=E.sub.replace('{day}','<span id="day">1</span>').replace('{tot}',tot);
+  $('endBtnLbl').textContent=E.btn; const rb=$('restartBtn'); rb.disabled=true; rb.style.cssText='cursor:not-allowed;opacity:.75';
+  $('endcard').classList.toggle('light',E.light); $('luciline').style.color=E.light?'#e8e0d4':'#2a3644';
+  $('endStats').innerHTML=`Anime accompagnate: <b>${S.souls}</b> · sentenze giuste ${S.giusti} · misericordie ${S.miseri} · condanne ingiuste ${S.ire}`+
+    `<br>Grado: ${RANKS[S.rank].name}`+(S.benedetti?` · anime benedette ${S.benedetti}`:'')+(infernali()?` · quartieri infernali ${infernali()}`:'')+(S.indulgenze?` · indulgenze ${S.indulgenze}`:'')+
+    (S.turni>1||(S.turni&&key!=='giudecca')?`<br><em>Turni di guardia alla Giudecca: ${S.turni}</em>`:'');
   $('endcard').classList.remove('hidden'); $('luciline').classList.remove('hidden');
-  let k=0; const show=()=>{ $('luciline').style.opacity=0; setTimeout(()=>{ $('luciline').textContent=LUCI[k++%LUCI.length]; $('luciline').style.opacity=1; },600); };
+  const a=(S.amato?.nome||'').split(' ')[0];
+  let k=0; clearInterval(luciTimer); const show=()=>{ $('luciline').style.opacity=0; setTimeout(()=>{ $('luciline').textContent=E.lines[k++%E.lines.length].replace('{a}',a); $('luciline').style.opacity=1; },600); };
   show(); luciTimer=setInterval(show,4800);
+}
+function updateCountdown(){
+  const now=new Date();
+  $('day').textContent=(1+Math.floor((now-endStart)/864e5)).toLocaleString('it-IT');
+  const rb=$('restartBtn');
+  if(now>=endEnd){ if(rb.disabled){ rb.disabled=false; rb.style.cssText=''; $('endBtnLbl').textContent='Ricomincia'; $('countdown').textContent=''; } return; }
+  let y=endEnd.getFullYear()-now.getFullYear(); const ref=new Date(now); ref.setFullYear(now.getFullYear()+y); if(ref>endEnd){ y--; ref.setFullYear(now.getFullYear()+y); }
+  let ms=endEnd-ref; const d=Math.floor(ms/864e5); ms-=d*864e5; const hh=Math.floor(ms/36e5), mm=Math.floor(ms%36e5/6e4), ss=Math.floor(ms%6e4/1e3);
+  const pad=n=>String(n).padStart(2,'0');
+  $('countdown').textContent=`${y} anni, ${d} giorni, ${pad(hh)}:${pad(mm)}:${pad(ss)}`;
 }
 
 /* ---------------- HUD ---------------- */
@@ -568,13 +765,23 @@ function urgColor(u,a=1){ const c=u<.5?[130+u*2*95,176-u*2*20,224-u*2*130]:[225-
 function updateHUD(){
   $('streetName').textContent='⌖ '+STREETS[S.street].name;
   $('strikes').innerHTML=[0,1,2].map(i=>`<span class="mark ${i<S.strikes?'on':''}">✦</span>`).join('');
-  $('souls').textContent=S.souls;
+  $('souls').textContent=S.souls; $('luce').textContent=S.luce; $('ombra').textContent=S.ombra;
   $('sosp').style.width=Math.min(100,S.sosp)+'%';
+  $('rankTitle').textContent='· '+RANKS[S.rank].name.toLowerCase()+' della morte';
+  const next=RANKS[S.rank+1];
+  $('giusti').textContent=S.giusti+(next?` / ${next.at}`:S.pesteVinta?'':` / ${PESTE_AT}`);
+  const pr=[]; if(S.benedetti||STREETS.some(s=>s.blessed)) pr.push(`<span class="luce">✦ Benedette ${S.benedetti}/${BENEDETTI_FINE}</span>`);
+  if(infernali()||S.helpers.length) pr.push(`<span class="ombra">◆ Vie infernali ${infernali()}/${INFERNALI_FINE}</span>`);
+  $('pathRow').innerHTML=pr.join(''); $('pathRow').style.display=pr.length?'':'none';
+  $('plagueRow').classList.toggle('hidden',!S.peste);
+  if(S.peste) $('plagueRow').textContent=`☠ La peste · ${5-S.peste.left} di 5 · giuste ${S.peste.ok}`;
 }
 let hudT=0;
 function updateLiveHUD(dt){
   $('pw-glide').classList.toggle('active',P.gliding);
   hudT-=dt; if(hudT>0) return; hudT=.2;
+  const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+  $('helpers').innerHTML=S.helpers.map(h=>`<div class="d"><span>◆ ${h.nome.split(' ')[0]} <em>· al tuo servizio</em></span><b>${mmss(Math.max(0,h.t))}</b></div>`).join('');
   $('dying').innerHTML='<div style="color:var(--dim);font-size:13px">Ultimi respiri</div>'+dying.slice().sort((a,b)=>a.t-b.t).map(d=>{
     const u=1-d.t/d.maxT; return `<div class="d"><span>${d.present?'◈ ':''}${d.life.nome.split(' ')[0]} <em>· ${STREETS[d.street].short}${d.street===S.street?' (qui)':''}</em></span><b style="color:${urgColor(u)}">${Math.ceil(d.t)}s</b></div>`; }).join('');
 }
@@ -796,6 +1003,7 @@ function drawWorld(st,t){
     ctx.strokeStyle='#11141b'; ctx.lineWidth=3; line(L.x,GY,L.x,GY-110); line(L.x,GY-110,L.x+14,GY-110);
     ctx.fillStyle=`rgba(205,228,250,${fl})`; ctx.fillRect(L.x+10,GY-108,8,10);
     ctx.globalCompositeOperation='lighter'; const lg=ctx.createRadialGradient(L.x+14,GY-100,0,L.x+14,GY-100,130); lg.addColorStop(0,`rgba(160,200,240,${.22*fl})`); lg.addColorStop(1,'rgba(160,200,240,0)'); ctx.fillStyle=lg; ctx.fillRect(L.x-120,GY-230,270,240); ctx.globalCompositeOperation='source-over'; }
+  if(st.office && st.office.x>vx0-200 && st.office.x<vx1+200) drawOffice(st,st.office.x,t);
   // solidi
   for(const s of st.solids){ if(s.x>vx1||s.x+s.w<vx0) continue; if(s.k==='ground') drawGround(st,s,vx0,vx1); }
   for(const s of st.solids){ if(s.x>vx1||s.x+s.w<vx0) continue; if(s.k==='bld') drawBld(st,s); else if(s.k==='step') drawStep(st,s); }
@@ -806,13 +1014,51 @@ function drawWorld(st,t){
   for(const b of st.barriers) if(b.x>vx0-60&&b.x<vx1+60) drawBarrier(b,t);
   // morenti
   for(const d of dying) if(d.street===S.street && d.x>vx0-50 && d.x<vx1+50) drawDying(d,t);
+  for(const v of st.saved) if(v.x>vx0-50 && v.x<vx1+50) drawSaved(v,t);
   // diavoletti
   for(const im of st.imps) if((im.alive||im.die<.6)&&im.x>vx0&&im.x<vx1) drawImp(im,t);
   // Azaria
   if(!(P.inv>0 && Math.floor(t*14)%2)) drawAzaria(P.x,P.y,P.facing,P.pose,t,{hair:P.hair,tail:P.tail,wings:P.gliding,shadow:P.onGround?1:.6});
+  for(const h of S.helpers) drawHelper(h,t);
   drawEffects(t);
   for(const d of dying) if(d.street===S.street) drawDyingOverlay(d,t);
-  const a=nearArch(); if(a && S.mode==='play'){ ctx.fillStyle='rgba(230,238,248,.9)'; ctx.font='italic 600 17px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText((IS_TOUCH?'ARCO  ':'X  ')+'prendi '+STREETS[a.to].name, P.x, P.y-82); }
+  if(nearOffice() && S.mode==='play'){ ctx.fillStyle='rgba(230,238,248,.9)'; ctx.font='italic 600 17px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText((IS_TOUCH?'ARCO  ':'X  ')+'Ufficio Indulgenze', P.x, P.y-82); }
+  const a=nearArch(); if(a && S.mode==='play'){ ctx.fillStyle='rgba(230,238,248,.9)'; ctx.font='italic 600 17px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText(unlocked(a.to)?(IS_TOUCH?'ARCO  ':'X  ')+'prendi '+STREETS[a.to].name:`${STREETS[a.to].name} · chiusa`, P.x, P.y-82); }
+}
+function drawOffice(st,x,t){
+  const w=300,h=230,top=GY-h, l=x-w/2;
+  ctx.fillStyle=`hsl(${st.hue},10%,26%)`; ctx.fillRect(l,top,w,h);
+  ctx.fillStyle=`hsl(${st.hue},10%,34%)`; ctx.beginPath(); ctx.moveTo(l-14,top); ctx.lineTo(x,top-60); ctx.lineTo(l+w+14,top); ctx.closePath(); ctx.fill();
+  ctx.fillStyle=`hsl(${st.hue},10%,20%)`; ctx.beginPath(); ctx.moveTo(l+20,top-6); ctx.lineTo(x,top-44); ctx.lineTo(l+w-20,top-6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(232,201,122,.8)'; star(x,top-24,8);
+  for(const cx of [l+30,l+90,l+w-90,l+w-30]){ ctx.fillStyle=`hsl(${st.hue},8%,40%)`; ctx.fillRect(cx-9,top+8,18,h-8); ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(cx+4,top+8,5,h-8); }
+  const fl=.85+.15*Math.sin(t*5);
+  ctx.fillStyle='#0d1017'; ctx.fillRect(x-26,GY-74,52,74); ctx.beginPath(); ctx.arc(x,GY-74,26,Math.PI,0); ctx.fill();
+  ctx.globalCompositeOperation='lighter'; const g=ctx.createRadialGradient(x,GY-50,0,x,GY-50,70); g.addColorStop(0,`rgba(232,201,122,${.35*fl})`); g.addColorStop(1,'rgba(232,201,122,0)'); ctx.fillStyle=g; ctx.fillRect(x-70,GY-120,140,120); ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#2b2620'; ctx.fillRect(x-110,top+30,220,34); ctx.strokeStyle='rgba(232,201,122,.45)'; ctx.strokeRect(x-108,top+32,216,30);
+  ctx.textAlign='center'; ctx.fillStyle='#e8dcc4'; ctx.font='600 15px "Cormorant Garamond",Georgia'; ctx.fillText('UFFICIO INDULGENZE',x,top+47);
+  ctx.fillStyle='rgba(232,220,196,.6)'; ctx.font='italic 11px Georgia'; ctx.fillText(`un richiamo · ${INDULGENZA} sentenze giuste`,x,top+59);
+}
+// figura in piedi (vite salvate, finali)
+function drawPerson(x,y,cloth,hair,sc=1.25){
+  ctx.save(); ctx.translate(x,y); ctx.scale(sc,sc);
+  ctx.fillStyle='rgba(0,0,0,.4)'; ell(0,0,9,2.5);
+  ctx.lineCap='round'; ctx.strokeStyle='#22232b'; ctx.lineWidth=3; line(-2,-13,-2,-1.5); line(2,-13,2,-1.5);
+  ctx.fillStyle=cloth; ctx.beginPath(); ctx.moveTo(-4.5,-27); ctx.lineTo(4.5,-27); ctx.lineTo(6,-11); ctx.lineTo(-6,-11); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle=cloth; ctx.lineWidth=2.5; line(4,-25,5,-14); line(-4,-25,-5,-14);
+  ctx.fillStyle='#d8cbbf'; ctx.beginPath(); ctx.arc(0,-31,4,0,7); ctx.fill();
+  ctx.fillStyle=hair; ctx.beginPath(); ctx.arc(0,-32,4.2,Math.PI,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawSaved(v,t){
+  ctx.globalCompositeOperation='lighter'; const g=ctx.createRadialGradient(v.x,v.y-24,0,v.x,v.y-24,46); g.addColorStop(0,`rgba(232,201,122,${.22+.06*Math.sin(t*2+v.ph)})`); g.addColorStop(1,'rgba(232,201,122,0)'); ctx.fillStyle=g; ctx.fillRect(v.x-46,v.y-70,92,92); ctx.globalCompositeOperation='source-over';
+  drawPerson(v.x,v.y,v.cloth,v.hair);
+  ctx.fillStyle='rgba(232,201,122,.85)'; ctx.font='italic 13px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText('✦ '+v.life.nome,v.x,v.y-56);
+}
+function drawHelper(h,t){
+  ctx.globalCompositeOperation='lighter'; const g=ctx.createRadialGradient(h.x,h.y-20,0,h.x,h.y-20,36); g.addColorStop(0,'rgba(150,40,40,.35)'); g.addColorStop(1,'rgba(150,40,40,0)'); ctx.fillStyle=g; ctx.fillRect(h.x-36,h.y-56,72,72); ctx.globalCompositeOperation='source-over';
+  drawAngelAt(h.x,h.y,P.facing,t+h.t,{alpha:.72,wings:true,air:true,scale:.85});
+  ctx.fillStyle='rgba(185,176,216,.75)'; ctx.font='italic 12px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText('◆ '+h.nome.split(' ')[0],h.x,h.y-62);
 }
 function drawGround(st,s,vx0,vx1){
   const g=ctx.createLinearGradient(0,s.y,0,s.y+120); g.addColorStop(0,`hsl(${st.hue},10%,24%)`); g.addColorStop(1,`hsl(${st.hue},14%,10%)`);
@@ -839,6 +1085,13 @@ function drawArch(st,a,t){
   const ig=ctx.createLinearGradient(0,top+30,0,GY); ig.addColorStop(0,'#05070b'); ig.addColorStop(1,`hsl(${STREETS[a.to].hue},30%,16%)`);
   ctx.fillStyle=ig; ctx.beginPath(); ctx.moveTo(x-w/2,GY); ctx.lineTo(x-w/2,top+w/2); ctx.arc(x,top+w/2,w/2,Math.PI,0); ctx.lineTo(x+w/2,GY); ctx.closePath(); ctx.fill();
   ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=1; for(let k=0;k<9;k++){ const an=Math.PI+k*Math.PI/8; line(x+Math.cos(an)*w/2,top+w/2+Math.sin(an)*w/2,x+Math.cos(an)*(w/2+18),top+w/2+Math.sin(an)*(w/2+18)); }
+  if(!unlocked(a.to)){ // inferriata: via riservata a un grado più alto
+    ctx.strokeStyle='#1b1e26'; ctx.lineWidth=4; for(let bx=x-w/2+10; bx<x+w/2; bx+=16) line(bx,GY,bx,top+w/2-Math.sqrt(Math.max(0,(w/2)**2-(bx-x)**2))+4);
+    ctx.lineWidth=3; for(const yy of [GY-40,GY-95]) line(x-w/2,yy,x+w/2,yy);
+    const sy=top-58; ctx.strokeStyle='#1a1d25'; ctx.lineWidth=1.5; line(x-50,sy+34,x-50,top-18); line(x+50,sy+34,x+50,top-18);
+    ctx.fillStyle='#24211d'; ctx.fillRect(x-82,sy,164,36); ctx.strokeStyle='rgba(160,150,130,.3)'; ctx.strokeRect(x-80,sy+2,160,32);
+    ctx.textAlign='center'; ctx.fillStyle='rgba(232,220,196,.6)'; ctx.font='600 14px "Cormorant Garamond",Georgia'; ctx.fillText(STREETS[a.to].name,x,sy+15);
+    ctx.fillStyle='rgba(200,190,170,.55)'; ctx.font='italic 12px Georgia'; ctx.fillText(`chiusa · grado ${RANKS[STREETS[a.to].tier].name}`,x,sy+30); return; }
   // insegna
   const here=dying.filter(d=>d.street===a.to), mt=here.length?Math.min(...here.map(d=>d.t)):0;
   const sy=top-58; ctx.strokeStyle='#1a1d25'; ctx.lineWidth=1.5; line(x-50,sy+34,x-50,top-18); line(x+50,sy+34,x+50,top-18);
@@ -941,6 +1194,10 @@ function drawScreenFX(t){
   for(const f of fogL){ const x=((f.x+t*f.v)%1.4+1.4)%1.4*W-.2*W, y=f.y*H+Math.sin(t*.2+f.ph)*20, r=f.r*Math.max(W,H);
     const g=ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,'rgba(150,170,200,.07)'); g.addColorStop(1,'rgba(150,170,200,0)'); ctx.fillStyle=g; ctx.fillRect(x-r,y-r,2*r,2*r); }
   ctx.fillStyle='rgba(190,200,215,.35)'; for(const a of ash){ a.y+=a.v*.016; a.x+=Math.sin(t+a.ph)*.2; if(a.y>H){a.y=-5;a.x=rnd(0,W);} ctx.fillRect(a.x,a.y,a.s,a.s); }
+  const cur=STREETS[S.street];
+  if(cur.infernal){ ctx.fillStyle='rgba(170,40,20,.14)'; ctx.fillRect(0,0,W,H); }
+  else if(cur.blessed){ ctx.fillStyle='rgba(232,201,122,.07)'; ctx.fillRect(0,0,W,H); }
+  if(S.peste){ ctx.fillStyle=`rgba(150,165,70,${.08+.03*Math.sin(t*.7)})`; ctx.fillRect(0,0,W,H); }
   const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.55)'); ctx.fillStyle=v; ctx.fillRect(0,0,W,H);
   ctx.globalAlpha=.08; ctx.globalCompositeOperation='overlay'; ctx.drawImage(paper,0,0,W,H); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
   // frecce ai bordi per i morenti in questa via
@@ -952,23 +1209,20 @@ function drawScreenFX(t){
   if(S.fade>0){ ctx.fillStyle=`rgba(4,6,10,${S.fade})`; ctx.fillRect(0,0,W,H); }
 }
 function drawMinimap(t){
-  const sm=H<520, k=sm?.72:1, w=240*k,h=156*k, x0=W-w-(sm?8:14), y0=IS_TOUCH?(sm?8:14):H-h-14;
+  const sm=H<520, k=sm?.68:1, w=300*k,h=156*k, x0=W-w-(sm?8:14), y0=IS_TOUCH?(sm?8:14):H-h-14;
   ctx.fillStyle='rgba(10,14,24,.78)'; ctx.fillRect(x0,y0,w,h); ctx.strokeStyle='rgba(180,195,215,.18)'; ctx.strokeRect(x0+.5,y0+.5,w-1,h-1);
   const pos=i=>[x0+(5+STREETS[i].mm[0])*k,y0+(12+STREETS[i].mm[1])*k];
-  ctx.strokeStyle='rgba(170,185,205,.35)'; ctx.lineWidth=1.5; for(const [a,b] of EDGES){ const [x1,y1]=pos(a),[x2,y2]=pos(b); line(x1,y1,x2,y2); }
+  ctx.lineWidth=1.5; for(const [a,b] of EDGES){ const [x1,y1]=pos(a),[x2,y2]=pos(b); const op=unlocked(a)&&unlocked(b);
+    ctx.strokeStyle=op?'rgba(170,185,205,.35)':'rgba(170,185,205,.12)'; if(!op) ctx.setLineDash([2,3]); line(x1,y1,x2,y2); ctx.setLineDash([]); }
   STREETS.forEach((st,i)=>{ const [x,y]=pos(i), cur=i===S.street;
-    ctx.fillStyle=cur?'#e8eef6':`hsl(${st.hue},20%,35%)`; ctx.beginPath(); ctx.arc(x,y,cur?6:4.5,0,7); ctx.fill();
+    const op=unlocked(i);
+    if(st.infernal||st.blessed){ ctx.strokeStyle=st.infernal?'rgba(210,70,50,.9)':'rgba(232,201,122,.9)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y,8,0,7); ctx.stroke(); ctx.lineWidth=1.5; }
+    ctx.fillStyle=cur?'#e8eef6':op?`hsl(${st.hue},20%,35%)`:'rgba(70,75,88,.6)'; ctx.beginPath(); ctx.arc(x,y,cur?6:4.5,0,7); ctx.fill();
     if(cur){ ctx.strokeStyle=`rgba(232,238,246,${.4+.3*Math.sin(t*4)})`; ctx.beginPath(); ctx.arc(x,y,10,0,7); ctx.stroke(); }
-    ctx.fillStyle='rgba(200,210,225,.75)'; ctx.font=`${sm?9:11}px Georgia`; ctx.textAlign='center'; ctx.fillText(st.short,x,y+(y>y0+h/2?16*k:-9*k));
+    ctx.fillStyle='rgba(200,210,225,.75)'; ctx.font=`${sm?9:11}px Georgia`; ctx.textAlign='center'; ctx.globalAlpha=op?1:.4; ctx.fillText(st.short,x,y+(y>y0+h/2?16*k:-9*k)); ctx.globalAlpha=1;
     const ds=dying.filter(d=>d.street===i); ds.forEach((d,k)=>{ const u=1-d.t/d.maxT; ctx.fillStyle=urgColor(u); ctx.beginPath(); ctx.arc(x+10+k*7,y-6,3+(u>.75?Math.sin(t*12):0),0,7); ctx.fill(); }); });
 }
-function renderGiudecca(t){
-  const T=t-giuT0, now=new Date();
-  $('day').textContent=(1+Math.floor((now-giuStart)/864e5)).toLocaleString('it-IT');
-  let y=giuEnd.getFullYear()-now.getFullYear(); const ref=new Date(now); ref.setFullYear(now.getFullYear()+y); if(ref>giuEnd){ y--; ref.setFullYear(now.getFullYear()+y); }
-  let ms=giuEnd-ref; const d=Math.floor(ms/864e5); ms-=d*864e5; const hh=Math.floor(ms/36e5), mm=Math.floor(ms%36e5/6e4), ss=Math.floor(ms%6e4/1e3);
-  const pad=n=>String(n).padStart(2,'0');
-  $('countdown').textContent=`${y} anni, ${d} giorni, ${pad(hh)}:${pad(mm)}:${pad(ss)}`;
+function renderGiudecca(T){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#7d95ab'); g.addColorStop(.5,'#c8d8e6'); g.addColorStop(1,'#f1f6fa'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   const sc=Math.min(W,H)/820; ctx.save(); ctx.translate(W/2,H*.76); ctx.scale(sc,sc);
@@ -990,12 +1244,88 @@ function renderGiudecca(t){
   ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1; for(let i=0;i<40;i++){ const y=(i*97)%H, x=((T*(200+i*7)+i*173)%(W+200))-100; line(x,y,x+30+i%20,y); }
 }
 
+// Paradiso, Facoltà di Teologia: una torre di libri che cresce, e l'appello tra 999 anni
+function renderPodesta(T){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#f3e2b0'); g.addColorStop(.55,'#fbf4dc'); g.addColorStop(1,'#fffaf0'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter'; for(let i=0;i<14;i++){ const a=i/14*Math.PI*2+T*.03; ctx.strokeStyle='rgba(255,240,190,.25)'; ctx.lineWidth=30; line(W/2,H*1.1,W/2+Math.cos(a)*W,H*1.1+Math.sin(a)*W); } ctx.globalCompositeOperation='source-over';
+  for(let i=0;i<9;i++){ const x=((i*211+T*(8+i))%(W+300))-150, y=H*.62+(i%3)*40; ctx.fillStyle='rgba(255,255,255,.85)'; for(const [dx,dy,r] of [[0,0,40],[34,-12,46],[72,0,38],[36,12,40]]) ell(x+dx,y+dy,r,r*.55); }
+  const sc=Math.min(W,H)/820; ctx.save(); ctx.translate(W/2,H*.86); ctx.scale(sc,sc);
+  // nuvola-pavimento
+  ctx.fillStyle='rgba(255,255,255,.95)'; ell(0,10,760,70);
+  // cattedra con il libretto
+  ctx.fillStyle='#7a5a34'; ctx.fillRect(-330,-150,200,150); ctx.fillStyle='#8d6a40'; ctx.fillRect(-345,-165,230,18);
+  ctx.fillStyle='#f6efe0'; ctx.fillRect(-300,-195,140,30); ctx.fillStyle='#5a4630'; ctx.font='italic 600 15px Georgia'; ctx.textAlign='center'; ctx.fillText('Appello: tra 999 anni',-230,-175);
+  // torre di libri che cresce
+  const n=Math.min(34,8+Math.floor(T/3)), cols=['#7c2d2a','#2f4a6b','#4f6b3a','#8a6d2a','#5b3a6b','#3b5a5a'];
+  for(let i=0;i<n;i++){ const bw=110+((i*37)%40), x=150+Math.sin(i*1.7)*10-bw/2; ctx.fillStyle=cols[i%cols.length]; ctx.fillRect(x,-18-i*17,bw,15); ctx.fillStyle='rgba(255,240,200,.5)'; ctx.fillRect(x+6,-14-i*17,bw-12,2); }
+  // Azaria che studia, col tocco in testa
+  drawAngelAt(20,0,1,T,{scale:2.6});
+  ctx.fillStyle='#14161e'; ctx.fillRect(4,-124,34,5); ctx.beginPath(); ctx.moveTo(-2,-121); ctx.lineTo(21,-130); ctx.lineTo(44,-121); ctx.lineTo(21,-114); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#d6b24a'; ctx.lineWidth=1.5; line(40,-122,46,-104);
+  ctx.fillStyle='#efe6d0'; ctx.fillRect(34,-78,30,22); ctx.strokeStyle='rgba(60,50,40,.5)'; ctx.lineWidth=1; line(49,-78,49,-56);
+  ctx.restore();
+}
+// Ferie: un divano, una televisione, un cartone su un albergo all'inferno
+function renderFerie(T){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1a0f1c'); g.addColorStop(1,'#2a1420'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const sc=Math.min(W,H)/820; ctx.save(); ctx.translate(W/2,H*.88); ctx.scale(sc,sc);
+  const fl=.75+.25*Math.sin(T*9)*Math.sin(T*3.3);
+  // televisore
+  ctx.fillStyle='#120a10'; ctx.fillRect(-360,-420,300,220); ctx.fillStyle='#0b060a'; ctx.fillRect(-235,-200,50,60);
+  const sx=-345,sy=-405,sw=270,sh=190;
+  const sg=ctx.createLinearGradient(0,sy,0,sy+sh); sg.addColorStop(0,'#5a0c18'); sg.addColorStop(1,'#d2442a'); ctx.fillStyle=sg; ctx.fillRect(sx,sy,sw,sh);
+  // l'albergo nel cartone
+  const hx=sx+70,hb=sy+sh-10; ctx.fillStyle='#2a0a12'; ctx.fillRect(hx,hb-120,130,120); ctx.fillRect(hx+45,hb-150,40,30);
+  ctx.beginPath(); ctx.moveTo(hx+40,hb-150); ctx.lineTo(hx+65,hb-175); ctx.lineTo(hx+90,hb-150); ctx.fill();
+  for(let r=0;r<4;r++) for(let c=0;c<4;c++){ ctx.fillStyle=(r*4+c+Math.floor(T*2))%5?'#ffcf5a':'#3a1018'; ctx.fillRect(hx+12+c*30,hb-108+r*26,14,14); }
+  ctx.fillStyle='#ffe08a'; ctx.font='bold 15px Georgia'; ctx.textAlign='center'; ctx.fillText('HOTEL',hx+65,hb-128);
+  ctx.globalCompositeOperation='lighter'; const lg=ctx.createRadialGradient(-210,-310,0,-210,-310,520); lg.addColorStop(0,`rgba(230,80,60,${.28*fl})`); lg.addColorStop(1,'rgba(230,80,60,0)'); ctx.fillStyle=lg; ctx.fillRect(-760,-820,1100,1000); ctx.globalCompositeOperation='source-over';
+  // divano, visto di spalle
+  ctx.fillStyle='#3b1f2e'; ctx.fillRect(40,-150,420,110); ctx.fillStyle='#4a2738'; ctx.fillRect(20,-180,40,150); ctx.fillRect(440,-180,40,150); ctx.fillStyle='#2d1622'; ctx.fillRect(40,-40,420,40);
+  // i due innamorati
+  drawAngelAt(200,-118,-1,T,{scale:2.4});
+  const A=S.amato||{cloth:'#5a5f6e',hair:'#2b241f'}; drawPerson(320,-118,A.cloth,A.hair,2.5);
+  // ciotola di popcorn e cuori
+  ctx.fillStyle='#d8cbbf'; ell(262,-150,22,8); ctx.fillStyle='#fff4d6'; for(let i=0;i<9;i++) ell(248+(i%5)*7,-156-(i>4?5:0),4,3);
+  for(let i=0;i<6;i++){ const k=((T*.25+i/6)%1), x=260+Math.sin(i*2.1+T)*40, y=-220-k*300; ctx.fillStyle=`rgba(232,110,120,${.8*(1-k)})`; ctx.beginPath(); ctx.moveTo(x,y+8); ctx.bezierCurveTo(x-12,y-2,x-6,y-12,x,y-5); ctx.bezierCurveTo(x+6,y-12,x+12,y-2,x,y+8); ctx.fill(); }
+  ctx.restore();
+}
+// Sindaco: il palazzo del Comune sotto un cielo infernale, Azaria senza ali al balcone
+function renderSindaco(T){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#2a0806'); g.addColorStop(.6,'#7a1e10'); g.addColorStop(1,'#c4532a'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const sc=Math.min(W,H)/820; ctx.save(); ctx.translate(W/2,H*.96); ctx.scale(sc,sc);
+  // torre e palazzo
+  ctx.fillStyle='#24120e'; ctx.fillRect(140,-600,110,360); ctx.fillRect(130,-630,130,40);
+  for(let i=0;i<5;i++) ctx.fillRect(130+i*28,-655,16,25);
+  ctx.fillStyle='#e8d8b0'; ctx.beginPath(); ctx.arc(195,-540,30,0,7); ctx.fill(); ctx.strokeStyle='#24120e'; ctx.lineWidth=4; const hh=T*.5; line(195,-540,195+Math.sin(hh)*21,-540-Math.cos(hh)*21); line(195,-540,195+Math.sin(hh/12)*14,-540-Math.cos(hh/12)*14);
+  ctx.fillStyle='#2e1712'; ctx.fillRect(-380,-440,620,440);
+  for(let i=0;i<9;i++) ctx.fillRect(-380+i*70,-468,40,28);
+  for(let r=0;r<2;r++) for(let c=0;c<6;c++){ ctx.fillStyle=(c+r)%3?'#e88a3a':'#4a1a10'; ctx.beginPath(); ctx.moveTo(-345+c*100,-260-r*120); ctx.lineTo(-345+c*100,-310-r*120); ctx.arc(-325+c*100,-310-r*120,20,Math.PI,0); ctx.lineTo(-305+c*100,-260-r*120); ctx.closePath(); ctx.fill(); }
+  // balcone
+  ctx.fillStyle='#3a1d16'; ctx.fillRect(-170,-245,200,16); ctx.strokeStyle='#3a1d16'; ctx.lineWidth=3; for(let x=-165;x<30;x+=14) line(x,-229,x,-200); line(-170,-200,30,-200);
+  // stendardo
+  ctx.fillStyle='#8a1a12'; ctx.fillRect(-140,-200,140,110); ctx.fillStyle='#f0d9a0'; ctx.font='bold 22px Georgia'; ctx.textAlign='center'; ctx.fillText('AZARIA',-70,-150); ctx.font='italic 16px Georgia'; ctx.fillText('sindaco',-70,-120);
+  // Azaria senza ali, con la fascia
+  ctx.save(); ctx.translate(-70,-245); ctx.scale(2.2,2.2); drawAngelAt(0,0,1,T,{air:false}); ctx.restore();
+  ctx.save(); ctx.translate(-70,-245); ctx.scale(2.2,2.2); ctx.strokeStyle='#c8102e'; ctx.lineWidth=3.2; line(-6,-34,6,-14); ctx.strokeStyle='#f2efe6'; ctx.lineWidth=1.2; line(-6,-34,6,-14); ctx.restore();
+  // folla
+  for(let i=0;i<60;i++){ const x=-520+(i*61)%1040, row=Math.floor(i/15), y=-20+row*18+Math.abs(Math.sin(T*6+i))*-6*(i%3===0?1:.3);
+    ctx.fillStyle=`hsl(${10+(i*13)%30},30%,${12+row*3}%)`; ell(x,y-14,11,14); ctx.beginPath(); ctx.arc(x,y-34,8,0,7); ctx.fill();
+    if(i%7===0){ ctx.strokeStyle='#1a0a08'; ctx.lineWidth=3; line(x+8,y-30,x+18,y-58-Math.abs(Math.sin(T*6+i))*6); } }
+  ctx.restore();
+  ctx.fillStyle='rgba(255,140,60,.5)'; for(let i=0;i<40;i++){ const x=(i*137+T*20)%W, y=H-((T*(30+i%20)+i*53)%H); ctx.fillRect(x,y,2,2); }
+}
+const ENDING_RENDER={giudecca:renderGiudecca,podesta:renderPodesta,ferie:renderFerie,sindaco:renderSindaco};
+
 /* ---------------- LOOP ---------------- */
 let last=performance.now();
 function frame(now){
   const t=now/1000, dt=Math.min(.033,(now-last)/1000); last=now;
   if(!S){ renderIntro(t); }
-  else if(S.mode==='giudecca'){ renderGiudecca(t); }
+  else if(S.mode==='ending'){ updateCountdown(); ENDING_RENDER[S.ending](t-endT0); }
   else {
     if(S.mode==='play') update(dt);
     if(S.mode!=='pause'){ for(const e of effects) e.t+=dt; effects=effects.filter(e=>e.t<e.dur); }
@@ -1016,13 +1346,14 @@ if(IS_TOUCH){ document.body.classList.add('touch'); $('dNext').textContent='▸ 
 function press(code,key){
   if(!S) return;
   if(S.mode==='dialog'){ if(code==='Enter'||code==='Space'||code==='KeyZ') nextDialog(); return; }
-  if(S.mode==='judge'){ const n={Digit1:0,Numpad1:0,Digit2:1,Numpad2:1,Digit3:2,Numpad3:2}[code]; if(n!==undefined) judge(n); return; }
+  if(S.mode==='judge'){ const n={Digit1:0,Numpad1:0,Digit2:1,Numpad2:1,Digit3:2,Numpad3:2,Digit4:3,Numpad4:3,Digit5:4,Numpad5:4}[code]; if(n!==undefined) judge(n); return; }
+  if(S.mode==='ask'){ const n={Digit1:0,Numpad1:0,Digit2:1,Numpad2:1,Escape:1}[code]; if(n!==undefined && S.askBtns[n]) S.askBtns[n].click(); return; }
   if(S.mode==='pause'){ if(code==='KeyP'||code==='Escape') setPause(false); return; }
   if(S.mode!=='play') return;
   if(code==='KeyP'||code==='Escape'){ setPause(true); return; }
   if(!keys[code] && JUMP.includes(code)) P.buf=.12;
   keys[code]=true;
-  if(code==='KeyX') enterArch();
+  if(code==='KeyX'){ if(nearOffice()) openOffice(); else enterArch(); }
   if(code==='ArrowDown') P.dropT=.25;
   if(code==='KeyZ') P.atkBuf=.15;
 }
@@ -1063,9 +1394,9 @@ $('startBtn').addEventListener('click',()=>{
   showDialog([['Raziel','Azaria. Stanotte la città è piena di ultimi respiri, sparsi per nove vie.'],['Azaria','Tetti, canali, vicoli. Li conosco tutti.'],['Raziel','Allora scegli bene gli incroci. E leggi bene le vite: lassù non mettono i numeri.']],()=>{S.mode='play';});
 });
 $('restartBtn').addEventListener('click',()=>{
-  if(new Date()<giuEnd) return; // tre secoli sono tre secoli
+  if(new Date()<endEnd) return; // tre secoli sono tre secoli (e 999 anni sono 999 anni)
   clearInterval(luciTimer); $('endcard').classList.add('hidden'); $('luciline').classList.add('hidden');
-  ['hud','powers','help','pauseBtn'].forEach(i=>$(i).classList.remove('hidden')); resetGame(S); setTouch(true); toast('Tre secoli dopo. Si ricomincia, e il Cielo si ricorda di te.');
+  ['hud','powers','help','pauseBtn'].forEach(i=>$(i).classList.remove('hidden')); const k=S.ending; resetGame(S); if(k==='ferie') S.benedetti=0; // le ferie si ricominciano da capo, il resto della carriera resta setTouch(true); toast(`${ENDINGS_BACK[k]}. Si ricomincia, e il Cielo si ricorda di te.`);
 });
 resize(); checkRotate(); requestAnimationFrame(frame);
 </script>
