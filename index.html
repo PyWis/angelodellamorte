@@ -118,12 +118,13 @@
 <div id="powers" class="panel hidden">
   <div class="pw" id="pw-sword"><b>Spada d'argento</b><small>[Z] fendente · premi due volte per la combo</small></div>
   <div class="pw" id="pw-glide"><b>Planata</b><small>tieni premuto ↑ mentre cadi</small></div>
+  <div class="pw" id="pw-fly"><b>Volo sulla città</b><small id="flyInfo">[C] dopo 30 s nello stesso quartiere</small><i id="flyBar"></i></div>
 </div>
-<div id="help" class="panel hidden">← → muoviti · ↑ salta (tienilo premuto per planare) · Z spada · X entra nell'arco · ↓ scendi dai balconi · P pausa</div>
+<div id="help" class="panel hidden">← → muoviti · ↑ salta (tienilo premuto per planare) · Z spada · X entra nell'arco · ↓ scendi dai balconi · C vola sulla città · P pausa</div>
 <button id="pauseBtn" class="panel hidden" aria-label="Pausa">❚❚</button>
 <div id="touch" class="hidden">
   <div class="tpad"><button data-k="ArrowLeft" aria-label="Sinistra">◀</button><button data-k="ArrowDown" aria-label="Scendi">▼</button><button data-k="ArrowRight" aria-label="Destra">▶</button></div>
-  <div class="tpad"><button data-k="KeyX" aria-label="Arco"><small>ARCO</small></button><button data-k="KeyZ" aria-label="Spada">⚔</button><button data-k="ArrowUp" class="big" aria-label="Salta">▲</button></div>
+  <div class="tpad"><button data-k="KeyC" aria-label="Vola" id="tFly" class="hidden"><small>VOLO</small></button><button data-k="KeyX" aria-label="Arco"><small>ARCO</small></button><button data-k="KeyZ" aria-label="Spada">⚔</button><button data-k="ArrowUp" class="big" aria-label="Salta">▲</button></div>
 </div>
 <div id="pause" class="overlay hidden"><div class="card" style="text-align:center;width:min(420px,92vw)"><h2>Pausa</h2><div class="sub">Anche la morte, ogni tanto, aspetta.</div><div class="choices"><button id="resumeBtn">Riprendi</button></div><div class="hint">P o Esc per riprendere</div></div></div>
 <div id="rotate" class="hidden"><b>⟲</b>Gira il telefono in orizzontale.<br>La città è lunga.</div>
@@ -137,7 +138,7 @@
     <ul>
       <li><b>Incroci</b>: sotto ogni arco c'è un'insegna con il nome della via e quante anime ci aspettano. Premi <kbd>X</kbd> per prenderla. Nell'angolo c'è la mappa.</li>
       <li><b>Anime-barriera</b>: colonne di anime in pena che sbarrano la via fino al cielo. Non si saltano e non si attraversano: vanno abbattute con la spada (3 colpi). Dopo un po' si riformano.</li>
-      <li><b>Platform</b>: salta sui tetti e sui balconi; ai palazzi alti si sale dai balconcini sulla facciata. Salti con <kbd>↑</kbd>; tienilo premuto mentre cadi per <b>planare</b>. Attenta ai canali e ai <b>diavoletti</b>: saltagli in testa o colpiscili con la <b>spada d'argento</b> (<kbd>Z</kbd>, premi due volte per la combo).</li>
+      <li><b>Platform</b>: salta sui tetti e sui balconi; ai palazzi alti si sale dai balconcini sulla facciata. Salti con <kbd>↑</kbd>; tienilo premuto mentre cadi per <b>planare</b>. Se resti più di 30 secondi nello stesso quartiere puoi <b>volare sulla città</b> (<kbd>C</kbd>): ti alzi in volo e atterri in un altro quartiere a caso. Attenta ai canali e ai <b>diavoletti</b>: saltagli in testa o colpiscili con la <b>spada d'argento</b> (<kbd>Z</kbd>, premi due volte per la combo).</li>
       <li><b>Ritmo</b>: un nuovo morente circa ogni minuto, e hai tra 80 e 110 secondi per raggiungerlo. Due morti non cadono mai a meno di 20 secondi l'una dall'altra.</li>
       <li><b>Giudizio</b>: quando arrivi, la morte si avvicina più in fretta. Poi leggi la vita, cioè <span style="color:#d9765f">peccati</span> e <span style="color:var(--gold)">opere pie</span>, e scegli Paradiso, Purgatorio o Inferno. Nessuno ti dice quanto pesano: conta il peccato, conta come e quante volte, e contano le ultime parole.</li>
       <li>Se salvi un dannato il Cielo riempie la città di nuove anime-barriera. Se condanni un giusto, nessuno lassù se ne accorge. Nel primo caso guadagni <b class="luce">Luce</b>, nel secondo <b class="ombra">Ombra</b>.</li>
@@ -320,12 +321,13 @@ function genStreet(st){
     if(r<gapP){ const gw=rnd(95,165);
       if(!isRes(x-20,x+gw+20)){ closeGround(gs,x); if(Math.random()<.45) st.plats.push({x:x+gw/2-35,y:GY-55,w:70}); x+=gw; gs=x; continue; } }
     if(r<gapP+bldP){
-      // palazzo basso (si sale con un salto) o alto (si sale dai balconcini sulla facciata sinistra)
-      const tall=Math.random()<(st.tallP||.4), bw=rnd(170,320), bh=tall?rnd(190,290):rnd(70,120), off=tall?110:30;
-      if(!isRes(x,x+off+bw+60)){ const bx=x+off; st.solids.push({x:bx,y:GY-bh,w:bw,h:bh,k:'bld',seed:Math.random()*999});
-        if(tall){ for(let y=GY-100;;y-=100){ st.plats.push({x:bx-78,y,w:78,bal:true}); if(y-(GY-bh)<=105) break; } }
+      // palazzo basso (si sale con un salto) o alto: i balconcini sono su ENTRAMBE le facciate,
+      // altrimenti chi arriva dal lato sbagliato non può né salire né passare oltre
+      const tall=Math.random()<(st.tallP||.4), bw=rnd(170,320), bh=tall?rnd(190,290):rnd(70,120), off=tall?110:30, after=tall?110:90;
+      if(!isRes(x,x+off+bw+after+20)){ const bx=x+off; st.solids.push({x:bx,y:GY-bh,w:bw,h:bh,k:'bld',seed:Math.random()*999});
+        if(tall){ for(let y=GY-100;;y-=100){ st.plats.push({x:bx-78,y,w:78,bal:true},{x:bx+bw,y,w:78,bal:true}); if(y-(GY-bh)<=105) break; } }
         else if(Math.random()<.55) st.plats.push({x:bx+bw+rnd(10,50),y:GY-bh-rnd(55,95),w:rnd(80,130)});
-        x+=off+bw+90; continue; } }
+        x+=off+bw+after; continue; } }
     if(r<gapP+bldP+.14){ if(!isRes(x,x+340)){ [40,80,120,80,40].forEach((h,k)=>st.solids.push({x:x+20+k*56,y:GY-h,w:56,h,k:'step'})); x+=340; continue; } }
     if(Math.random()<.5) st.plats.push({x:x+rnd(30,140),y:rnd(470,505),w:rnd(90,140)});
     x+=rnd(240,400);
@@ -375,7 +377,7 @@ let S=null,P=null,dying=[],effects=[],keys={};
 const CARRIERA=['souls','luce','ombra','giusti','miseri','ire','turni','rank','benedetti','dannati','indulgenze','pesteVinta','amato'];
 function resetGame(carry){
   P=null; dying=[]; effects=[]; keys={}; judging=null; dlg=null;   // niente stato rimasto dalla partita precedente
-  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0,
+  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,streetT:0,flyHint:false,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0,
      rank:0,benedetti:0,dannati:0,indulgenze:0,pesteVinta:false,amato:null,peste:null,helpers:[],ending:null};
   if(carry) for(const k of CARRIERA) S[k]=carry[k]??S[k];
   genWorld();
@@ -453,6 +455,8 @@ const ATK_DUR=.34;
 function update(dt){
   if(S.hitstop>0){ S.hitstop-=dt; return; }
   S.time+=dt; const st=STREETS[S.street];
+  if(P.fly){ updateFly(dt); updatePose(dt,S.time); updateChains(dt); } else { S.streetT+=dt;
+  if(S.streetT>=FLY_AFTER && !S.flyHint){ S.flyHint=true; toast(`Puoi volare sulla città: ${IS_TOUCH?'tasto VOLO':'premi C'}.`); }
   const maxV=300;
   let dir=((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0);
   if(P.stun>0){ P.stun-=dt; dir=0; }
@@ -521,6 +525,7 @@ function update(dt){
       else if(P.inv<=0){ P.vx=(P.x<im.x?-1:1)*330; P.vy=-380; P.stun=.55; P.inv=1.4; P.hurtT=.4; P.atk=false; }
     }
   }
+  } // fine del movimento a terra (durante il volo si salta)
   // tempo dei morenti: accanto a loro scorre 4 volte più in fretta
   for(const d of dying){
     d.present = d.street===S.street && Math.abs(d.x-P.x)<55 && Math.abs(d.y-P.y)<70;
@@ -534,11 +539,38 @@ function update(dt){
   VW=W/SC; const target=P.x-VW*.42;
   camX = st.w<VW ? (st.w-VW)/2 : clamp(camX+(target-camX)*Math.min(1,dt*8),0,st.w-VW);
 }
+// Volo sulla città: dopo 30 s nello stesso quartiere Azaria si alza in volo e atterra in un altro quartiere a caso.
+// È la valvola di sicurezza: nessun quartiere può tenerla prigioniera.
+const FLY_AFTER=30;
+function startFly(){
+  if(S.mode!=='play'||P.fly||S.streetT<FLY_AFTER) return;
+  if(!STREETS.some((_,i)=>unlocked(i)&&i!==S.street)) return;
+  P.fly={phase:0,t:0}; P.onGround=false; P.atk=false; P.vx=0;
+}
+function landingX(st){
+  for(const a of shuffle(st.arches)) for(const off of shuffle([-1,1]).map(s=>s*rnd(70,150)).concat([0])){
+    const x=a.x+off; if(st.grounds.some(g=>x>g.x+20&&x<g.x+g.w-20) && !blockedAt(st,x,GY-2) && !st.barriers.some(b=>b.alive&&Math.abs(b.x-x)<50)) return x; }
+  return st.arches[0].x;
+}
+function updateFly(dt){
+  const F=P.fly; F.t+=dt; P.gliding=true;
+  if(F.phase===0){ // decollo
+    P.vy=-650; P.y+=P.vy*dt; P.x+=P.facing*90*dt; shiftChains(P.facing*90*dt,P.vy*dt); S.fade=Math.min(1,F.t/.8);
+    if(F.t>=.9){
+      const to=pick(STREETS.map((_,i)=>i).filter(i=>unlocked(i)&&i!==S.street)), st=STREETS[to], x=landingX(st);
+      shiftChains(x-P.x,GY-420-P.y); S.street=to; P.x=x; P.y=GY-420; F.phase=1; F.t=0; S.fade=1;
+      VW=W/SC; camX=st.w<VW?(st.w-VW)/2:clamp(P.x-VW*.42,0,st.w-VW); updateHUD(); toast(`Volo sulla città: atterri in ${st.name}.`);
+    }
+  } else { // atterraggio
+    P.vy=420; P.y=Math.min(GY,P.y+P.vy*dt); shiftChains(0,0); S.fade=Math.max(0,1-F.t/.5);
+    if(P.y>=GY){ P.y=GY; P.vy=0; P.onGround=true; P.gliding=false; P.fly=null; P.safe={x:P.x,y:GY}; P.landT=.2; P.inv=.8; S.streetT=0; S.flyHint=false; S.fade=0; }
+  }
+}
 function nearArch(){ const st=STREETS[S.street]; return st.arches.find(a=>Math.abs(a.x-P.x)<42 && P.onGround && P.y===GY); }
 function enterArch(){
   const a=nearArch(); if(!a||S.mode!=='play') return;
   if(!unlocked(a.to)){ toast(`${STREETS[a.to].name} è riservata al grado di ${RANKS[STREETS[a.to].tier].name}.`); return; }
-  shiftChains(a.toX-P.x,GY-P.y); S.street=a.to; P.x=a.toX; P.y=GY; P.vx=0; P.vy=0; P.safe={x:P.x,y:GY}; S.fade=1;
+  shiftChains(a.toX-P.x,GY-P.y); S.street=a.to; P.x=a.toX; P.y=GY; P.vx=0; P.vy=0; P.safe={x:P.x,y:GY}; S.fade=1; S.streetT=0; S.flyHint=false;
   VW=W/SC; const st=STREETS[S.street]; camX=st.w<VW?(st.w-VW)/2:clamp(P.x-VW*.42,0,st.w-VW);
   updateHUD();
 }
@@ -774,7 +806,10 @@ function updateHUD(){
 }
 let hudT=0;
 function updateLiveHUD(dt){
-  $('pw-glide').classList.toggle('active',P.gliding);
+  $('pw-glide').classList.toggle('active',P.gliding&&!P.fly);
+  const fr=Math.min(1,S.streetT/FLY_AFTER); $('flyBar').style.width=(fr*100)+'%'; $('pw-fly').classList.toggle('active',fr>=1||!!P.fly);
+  $('flyInfo').textContent=P.fly?'in volo…':fr>=1?'[C] pronto: atterri in un quartiere a caso':`[C] pronto tra ${Math.ceil(FLY_AFTER-S.streetT)} s`;
+  $('tFly').classList.toggle('hidden',fr<1||!!P.fly);
   hudT-=dt; if(hudT>0) return; hudT=.2;
   const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
   $('helpers').innerHTML=S.helpers.map(h=>`<div class="d"><span>◆ ${h.nome.split(' ')[0]} <em>· al tuo servizio</em></span><b>${mmss(Math.max(0,h.t))}</b></div>`).join('');
@@ -1350,6 +1385,7 @@ function press(code,key){
   if(!keys[code] && JUMP.includes(code)) P.buf=.12;
   keys[code]=true;
   if(code==='KeyX'){ if(nearOffice()) openOffice(); else enterArch(); }
+  if(code==='KeyC') startFly();
   if(code==='ArrowDown') P.dropT=.25;
   if(code==='KeyZ') P.atkBuf=.15;
 }
