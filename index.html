@@ -138,9 +138,9 @@
     <ul>
       <li><b>Incroci</b>: sotto ogni arco c'è un'insegna con il nome della via e quante anime ci aspettano. Premi <kbd>X</kbd> per prenderla. Nell'angolo c'è la mappa.</li>
       <li><b>Anime-barriera</b>: colonne di anime in pena che sbarrano la via fino al cielo. Non si saltano e non si attraversano: vanno abbattute con la spada (3 colpi). Dopo un po' si riformano.</li>
-      <li><b>Platform</b>: salta sui tetti e sui balconi; ai palazzi alti si sale dai balconcini sulla facciata. Salti con <kbd>↑</kbd>; tienilo premuto mentre cadi per <b>planare</b>. Se resti più di 30 secondi nello stesso quartiere puoi <b>volare sulla città</b> (<kbd>C</kbd>): ti alzi in volo e atterri in un altro quartiere a caso. Attenta ai canali, ai <b>corvi</b> in picchiata, ai <b>fuochi fatui</b> (se ti toccano scambiano destra e sinistra) e ai <b>falsi moribondi</b>: diavoli travestiti, che non compaiono fra gli ultimi respiri. E ai <b>diavoletti</b>: saltagli in testa o colpiscili con la <b>spada d'argento</b> (<kbd>Z</kbd>, premi due volte per la combo).</li>
+      <li><b>Platform</b>: salta sui tetti e sui balconi; ai palazzi alti si sale dai balconcini sulla facciata. Salti con <kbd>↑</kbd>; tienilo premuto mentre cadi per <b>planare</b>. Se resti più di 30 secondi nello stesso quartiere puoi <b>volare sulla città</b> (<kbd>C</kbd>): ti alzi in volo e atterri in un altro quartiere a caso. Attenta ai canali, ai <b>corvi</b> in picchiata, ai <b>fuochi fatui</b> (se ti toccano scambiano destra e sinistra) e ai <b>falsi moribondi</b>: un respiro su cinquanta è un diavolo travestito, in lista come gli altri, che ti fa solo perdere tempo. E ai <b>diavoletti</b>: saltagli in testa o colpiscili con la <b>spada d'argento</b> (<kbd>Z</kbd>, premi due volte per la combo).</li>
       <li><b>Ritmo</b>: un nuovo morente circa ogni minuto (e subito, se nessuno sta morendo); ogni 20 sentenze giuste arrivano 5 secondi prima. Hai tra 80 e 110 secondi per raggiungerlo. Due morti non cadono mai a meno di 20 secondi l'una dall'altra.</li>
-      <li><b>Giudizio</b>: quando arrivi, la morte si avvicina più in fretta. Poi leggi la vita, cioè <span style="color:#d9765f">peccati</span> e <span style="color:var(--gold)">opere pie</span>, e scegli Paradiso, Purgatorio o Inferno. Nessuno ti dice quanto pesano: conta il peccato, conta come e quante volte, e contano le ultime parole.</li>
+      <li><b>Giudizio</b>: quando arrivi, la morte si avvicina dieci volte più in fretta. Poi leggi la vita, cioè <span style="color:#d9765f">peccati</span> e <span style="color:var(--gold)">opere pie</span>, e scegli Paradiso, Purgatorio o Inferno. Nessuno ti dice quanto pesano: conta il peccato, conta come e quante volte, e contano le ultime parole.</li>
       <li>Se salvi un dannato il Cielo riempie la città di nuove anime-barriera. Se condanni un giusto, nessuno lassù se ne accorge. Nel primo caso guadagni <b class="luce">Luce</b>, nel secondo <b class="ombra">Ombra</b>.</li>
       <li><b>Carriera</b>: a 10, 25 e 50 sentenze giuste vieni promossa e si aprono nuove vie della città. A 99 arriva la missione finale: <b>la peste</b>, cinque morti tutte insieme. Con due richiami puoi comprare un'indulgenza all'<b>Ufficio Indulgenze</b> in Via dei Sospiri: 30 sentenze giuste per un richiamo.</li>
       <li><b>Luce</b>: con 20 puoi salvare una vita invece di giudicarla. <b>Ombra</b>: con 10 puoi rendere schiava un'anima, che diventa un angelo della morte al tuo servizio per 666 secondi: gira la città da solo e accompagna i morenti che tu non raggiungi. Entrambe cambiano per sempre il quartiere in cui le usi.</li>
@@ -389,7 +389,7 @@ let S=null,P=null,dying=[],effects=[],keys={};
 const CARRIERA=['souls','luce','ombra','giusti','miseri','ire','turni','rank','benedetti','dannati','indulgenze','pesteVinta','amato'];
 function resetGame(carry){
   P=null; dying=[]; effects=[]; keys={}; judging=null; dlg=null;   // niente stato rimasto dalla partita precedente
-  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,streetT:0,flyHint:false,foes:[],foeT:{crow:rnd(8,14),wisp:rnd(20,30),fake:rnd(30,45)},confuso:0,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0,
+  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,streetT:0,flyHint:false,foes:[],foeT:{crow:rnd(8,14),wisp:rnd(20,30)},confuso:0,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0,
      rank:0,benedetti:0,dannati:0,indulgenze:0,pesteVinta:false,amato:null,peste:null,helpers:[],ending:null};
   if(carry) for(const k of CARRIERA) S[k]=carry[k]??S[k];
   genWorld();
@@ -414,6 +414,7 @@ function pickTimer(){
   return null;
 }
 // intervallo fra un respiro e l'altro: 50-75 s, e ogni 20 sentenze giuste arriva 5 secondi prima (minimo 15-25 s)
+const FALSO_P=.02;
 const spawnGap=()=>{ const k=5*Math.floor(S.giusti/20); return [Math.max(15,50-k),Math.max(25,75-k)]; };
 // o = {street, x, t, plague}
 function spawnDying(o={}){
@@ -433,7 +434,8 @@ function spawnDying(o={}){
     if(dying.some(d=>d.street===sid&&Math.abs(d.x-x)<200)) continue;
     if(st.saved.some(v=>Math.abs(v.x-x)<80)) continue;
     const life=makeLife(); if(o.plague) life.causa='la peste';
-    dying.push({street:sid,x,y,t:maxT,maxT,life,plague:!!o.plague,cloth:pick(['#5a5f6e','#6b5d55','#4f5d6b','#6a6a5a','#5d4f62','#59625a']),hair:pick(['#2b241f','#6b6058','#b8b2aa','#1a1a1a','#7a5a3a'])});
+    const fake=!o.plague && o.x===undefined && Math.random()<FALSO_P;   // 2%: un diavolo travestito da moribondo
+    dying.push({street:sid,x,y,t:maxT,maxT,life,plague:!!o.plague,fake,cloth:pick(['#5a5f6e','#6b5d55','#4f5d6b','#6a6a5a','#5d4f62','#59625a']),hair:pick(['#2b241f','#6b6058','#b8b2aa','#1a1a1a','#7a5a3a'])});
     return true;
   }
   return false;
@@ -542,11 +544,13 @@ function update(dt){
   }
   updateFoes(dt,st);
   } // fine del movimento a terra (durante il volo si salta)
-  // tempo dei morenti: accanto a loro scorre 4 volte più in fretta
+  // tempo dei morenti: accanto ad Azaria (o al suo schiavo) scorre 10 volte più in fretta
   for(const d of dying){
     d.present = d.street===S.street && Math.abs(d.x-P.x)<55 && Math.abs(d.y-P.y)<70;
     d.helper = d.plague ? null : S.helpers.find(h=>!(h.travel>0) && h.street===d.street && Math.abs(h.x-d.x)<55 && Math.abs(h.y-(d.y-30))<80)||null;
-    d.t-=dt*((d.present||d.helper)?4:1);
+    d.t-=dt*((d.present||d.helper)?10:1);
+    // un falso moribondo si smaschera appena qualcuno gli arriva accanto
+    if(d.fake && (d.present||d.helper)){ revealFakeDying(d,d.present); }
   }
   if(updateHelpers(dt,st)) return;
   const dead=dying.find(d=>d.t<=0); if(dead){ resolveDeath(dead); return; }
@@ -587,9 +591,8 @@ function updateFly(dt){
 /* ---------------- NEMICI DISTRAENTI ----------------
    corvo: vola alto e si getta in picchiata su Azaria, la sbilancia;
    fuoco fatuo: la segue lento, se la tocca scambia destra e sinistra per qualche secondo;
-   falso moribondo: un diavolo travestito da morente, con nome e conto alla rovescia finti.
-   Non compare fra gli "Ultimi respiri", sulla mappa o sulle insegne: chi legge l'HUD non si fa ingannare.
-   Vivono solo nella via in cui si trova Azaria e spariscono quando lei cambia via. */
+   vivono solo nella via in cui si trova Azaria e spariscono quando lei cambia via.
+   Il falso moribondo invece è un respiro come gli altri (2% di probabilità): vedi revealFakeDying. */
 function freeGroundX(st,x0,x1){
   for(let k=0;k<30;k++){ const x=rnd(x0,x1);
     if(x<200||x>st.w-200) continue;
@@ -603,30 +606,27 @@ function spawnFoe(type,st){
   VW=W/SC; const side=Math.random()<.5?-1:1;
   if(type==='crow') S.foes.push({type,alive:true,die:0,x:side<0?camX-60:camX+VW+60,base:rnd(170,300),y:0,vx:-side*rnd(150,190),vy:0,state:'cruise',cd:rnd(.5,1.5),ph:rnd(0,9)});
   if(type==='wisp'){ const x=P.x+side*rnd(VW*.35,VW*.5); S.foes.push({type,alive:true,die:0,x,y:rnd(GY-170,GY-90),life:22,ph:rnd(0,9)}); }
-  if(type==='fake'){ const dir=P.facing||1, x=freeGroundX(st,P.x+dir*500,P.x+dir*1100)??freeGroundX(st,P.x-1100,P.x-500); if(x===null) return;
-    const f=Math.random()<.5, maxT=rnd(80,110);
-    S.foes.push({type,alive:true,die:0,x,y:GY,t:maxT*rnd(.55,.85),maxT,present:false,life:{nome:(f?pick(NOMI_F):pick(NOMI_M))+' '+pick(COGNOMI)},
-      cloth:pick(['#5a5f6e','#6b5d55','#4f5d6b','#6a6a5a']),hair:pick(['#2b241f','#6b6058','#b8b2aa','#1a1a1a'])}); }
 }
 function hitFoe(f){
   if(!f.alive) return;
-  if(f.type==='fake'){ revealFake(f,false); return; }
   f.alive=false; f.die=0; effects.push({type:'spark',x:f.x,y:f.y,t:0,dur:.3,street:S.street});
   if(f.type==='wisp') effects.push({type:'release',x:f.x,y:f.y+40,t:0,dur:1.2,street:S.street});
 }
-function revealFake(f,caught){
-  f.alive=false; f.die=0; effects.push({type:'smoke',x:f.x,y:f.y,t:0,dur:1,street:S.street});
-  if(caught){ P.stun=Math.max(P.stun,.6); toast(pick(['Era un diavolo travestito da moribondo. Ti ha fatto perdere tempo.','Ride, e sparisce nello zolfo. Non stava morendo nessuno.','Un falso ultimo respiro. Controlla meglio la lista.']));
+// Il falso moribondo: un diavolo travestito, in lista come un morente vero. Quando qualcuno gli arriva accanto
+// ride e sparisce nello zolfo. Se il suo tempo scade nessuno muore: niente richiamo, solo tempo perso.
+function revealFakeDying(d,byAzaria){
+  dying=dying.filter(x=>x!==d); effects.push({type:'smoke',x:d.x,y:d.y,t:0,dur:1,street:d.street});
+  if(byAzaria){ P.stun=Math.max(P.stun,.6); toast(pick(['Era un diavolo travestito da moribondo. Ti ha fatto perdere tempo.','Ride, e sparisce nello zolfo. Non stava morendo nessuno.','Un falso ultimo respiro. Capita, una volta su cinquanta.']));
     spawnFoe('wisp',STREETS[S.street]); }
-  else toast('Smascherato: era un diavolo travestito.');
+  else if(d.helper) toast(`${d.helper.nome.split(' ')[0]} ha smascherato un diavolo travestito da moribondo in ${STREETS[d.street].name}.`);
+  else toast(`In ${STREETS[d.street].name} non è morto nessuno: era un diavolo travestito. Nessun richiamo.`);
 }
 function hurtAzaria(fromX){ if(P.inv>0||P.fly) return false; P.vx=(P.x<fromX?-1:1)*260; P.vy=-260; P.stun=.35; P.inv=1.1; P.hurtT=.3; P.atk=false; return true; }
 function updateFoes(dt,st){
   const T=S.foeT, n=k=>S.foes.filter(f=>f.alive&&f.type===k).length;
-  for(const k of ['crow','wisp','fake']) T[k]-=dt;
+  for(const k of ['crow','wisp']) T[k]-=dt;
   if(T.crow<=0){ T.crow=rnd(10,18); if(n('crow')<2) spawnFoe('crow',st); }
   if(T.wisp<=0){ T.wisp=rnd(25,40); if(n('wisp')<1) spawnFoe('wisp',st); }
-  if(T.fake<=0){ T.fake=rnd(45,70); if(n('fake')<1 && !S.peste) spawnFoe('fake',st); }
   const cx=P.x, cy=P.y-35;
   for(const f of S.foes){
     if(!f.alive){ f.die+=dt; if(f.type==='crow'){ f.y+=260*dt; } continue; }
@@ -646,9 +646,6 @@ function updateFoes(dt,st){
       if(d<20 && !P.fly){ f.alive=false; f.die=0; S.confuso=3.5; effects.push({type:'release',x:f.x,y:f.y+40,t:0,dur:1,street:S.street});
         toast('Un fuoco fatuo ti confonde: per qualche secondo destra e sinistra sono scambiate.'); }
       if(f.life<=0){ f.alive=false; f.die=0; }
-    } else if(f.type==='fake'){
-      f.t-=dt; if(Math.abs(P.x-f.x)<60 && Math.abs(P.y-f.y)<70){ revealFake(f,true); continue; }
-      if(f.t<=0){ f.alive=false; f.die=0; effects.push({type:'smoke',x:f.x,y:f.y,t:0,dur:1,street:S.street}); }
     }
   }
   S.foes=S.foes.filter(f=>f.alive||f.die<.8);
@@ -669,6 +666,7 @@ const oa=(f,m,w)=>f?w:m;   // desinenza al femminile o al maschile
 function verdictFor(d){ const st=STREETS[d.street]; if(d.plague) return {dest:d.life.deserved,forced:null};
   if(st.infernal) return {dest:2,forced:'infernal'}; if(st.blessed) return {dest:0,forced:'blessed'}; return {dest:d.life.deserved,forced:null}; }
 function resolveDeath(d){
+  if(d.fake){ revealFakeDying(d,false); return; }
   if(d.present){ openJudgment(d); return; }
   dying=dying.filter(x=>x!==d);
   // l'angelo schiavo accompagna le anime che ha raggiunto lui (la peste resta affar suo)
@@ -771,7 +769,7 @@ function updateHelpers(dt,st){
       for(const im of hs.imps) if(im.alive && Math.abs(im.x-h.x)<90 && Math.abs(im.y-(h.y+30))<70){
         im.alive=false; im.die=0; im.respawn=rnd(25,45); im.kv=(im.x>h.x?1:-1)*280; im.kvy=-320; h.cd=1.2;
         effects.push({type:'spark',x:im.x,y:im.y-16,t:0,dur:.3,street:h.street}); break; }
-      if(h.street===S.street) for(const f of S.foes) if(f.alive && f.type!=='fake' && Math.hypot(f.x-h.x,f.y-h.y)<90){ hitFoe(f); h.cd=1.2; break; }
+      if(h.street===S.street) for(const f of S.foes) if(f.alive && Math.hypot(f.x-h.x,f.y-h.y)<90){ hitFoe(f); h.cd=1.2; break; }
     }
   });
   const done=S.helpers.find(h=>h.t<=0); if(!done) return false;
@@ -1213,7 +1211,6 @@ function drawHelper(h,t){
   ctx.fillStyle='rgba(185,176,216,.75)'; ctx.font='italic 12px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText('◆ '+h.nome.split(' ')[0],h.x,h.y-36);
 }
 function drawFoe(f,t){
-  if(f.type==='fake'){ if(f.alive){ drawDying(f,t); drawDyingOverlay(f,t); } return; }
   const k=f.alive?0:Math.min(1,f.die/.8); if(k>=1) return;
   ctx.save(); ctx.globalAlpha=1-k;
   if(f.type==='crow'){ const dir=f.state==='dive'?Math.sign(f.dvx||1):Math.sign(f.vx||1), fl=Math.sin(f.ph*1.4)*(f.state==='dive'?2:9);
