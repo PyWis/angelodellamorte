@@ -138,12 +138,12 @@
     <ul>
       <li><b>Incroci</b>: sotto ogni arco c'è un'insegna con il nome della via e quante anime ci aspettano. Premi <kbd>X</kbd> per prenderla. Nell'angolo c'è la mappa.</li>
       <li><b>Anime-barriera</b>: colonne di anime in pena che sbarrano la via fino al cielo. Non si saltano e non si attraversano: vanno abbattute con la spada (3 colpi). Dopo un po' si riformano.</li>
-      <li><b>Platform</b>: salta sui tetti e sui balconi; ai palazzi alti si sale dai balconcini sulla facciata. Salti con <kbd>↑</kbd>; tienilo premuto mentre cadi per <b>planare</b>. Se resti più di 30 secondi nello stesso quartiere puoi <b>volare sulla città</b> (<kbd>C</kbd>): ti alzi in volo e atterri in un altro quartiere a caso. Attenta ai canali e ai <b>diavoletti</b>: saltagli in testa o colpiscili con la <b>spada d'argento</b> (<kbd>Z</kbd>, premi due volte per la combo).</li>
-      <li><b>Ritmo</b>: un nuovo morente circa ogni minuto, e hai tra 80 e 110 secondi per raggiungerlo. Due morti non cadono mai a meno di 20 secondi l'una dall'altra.</li>
+      <li><b>Platform</b>: salta sui tetti e sui balconi; ai palazzi alti si sale dai balconcini sulla facciata. Salti con <kbd>↑</kbd>; tienilo premuto mentre cadi per <b>planare</b>. Se resti più di 30 secondi nello stesso quartiere puoi <b>volare sulla città</b> (<kbd>C</kbd>): ti alzi in volo e atterri in un altro quartiere a caso. Attenta ai canali, ai <b>corvi</b> in picchiata, ai <b>fuochi fatui</b> (se ti toccano scambiano destra e sinistra) e ai <b>falsi moribondi</b>: diavoli travestiti, che non compaiono fra gli ultimi respiri. E ai <b>diavoletti</b>: saltagli in testa o colpiscili con la <b>spada d'argento</b> (<kbd>Z</kbd>, premi due volte per la combo).</li>
+      <li><b>Ritmo</b>: un nuovo morente circa ogni minuto (e subito, se nessuno sta morendo); ogni 20 sentenze giuste arrivano 5 secondi prima. Hai tra 80 e 110 secondi per raggiungerlo. Due morti non cadono mai a meno di 20 secondi l'una dall'altra.</li>
       <li><b>Giudizio</b>: quando arrivi, la morte si avvicina più in fretta. Poi leggi la vita, cioè <span style="color:#d9765f">peccati</span> e <span style="color:var(--gold)">opere pie</span>, e scegli Paradiso, Purgatorio o Inferno. Nessuno ti dice quanto pesano: conta il peccato, conta come e quante volte, e contano le ultime parole.</li>
       <li>Se salvi un dannato il Cielo riempie la città di nuove anime-barriera. Se condanni un giusto, nessuno lassù se ne accorge. Nel primo caso guadagni <b class="luce">Luce</b>, nel secondo <b class="ombra">Ombra</b>.</li>
       <li><b>Carriera</b>: a 10, 25 e 50 sentenze giuste vieni promossa e si aprono nuove vie della città. A 99 arriva la missione finale: <b>la peste</b>, cinque morti tutte insieme. Con due richiami puoi comprare un'indulgenza all'<b>Ufficio Indulgenze</b> in Via dei Sospiri: 30 sentenze giuste per un richiamo.</li>
-      <li><b>Luce</b>: con 20 puoi salvare una vita invece di giudicarla. <b>Ombra</b>: con 10 puoi rendere schiava un'anima, che diventa un angelo della morte al tuo servizio per 666 secondi. Entrambe cambiano per sempre il quartiere in cui le usi.</li>
+      <li><b>Luce</b>: con 20 puoi salvare una vita invece di giudicarla. <b>Ombra</b>: con 10 puoi rendere schiava un'anima, che diventa un angelo della morte al tuo servizio per 666 secondi: gira la città da solo e accompagna i morenti che tu non raggiungi. Entrambe cambiano per sempre il quartiere in cui le usi.</li>
       <li><b>Pausa</b>: <kbd>P</kbd> o <kbd>Esc</kbd>. Su telefono ci sono i tasti a schermo.</li>
       <li><b>Game over</b>: tre secoli di guardia a Lucifero. Per davvero. Chi resiste li ritrova al ritorno, i suoi punteggi; chi ricarica la pagina ricomincia da zero.</li>
     </ul>
@@ -334,8 +334,10 @@ function genStreet(st){
   }
   closeGround(gs,st.w);
   for(const g of st.grounds) for(let lx=g.x+90; lx<g.x+g.w-40; lx+=rnd(330,480)) if(!blockedAt(st,lx,GY-2)) st.lamps.push({x:lx,ph:rnd(0,9)});
-  st.impGrounds=st.grounds.filter(g=>g.w>320 && g.x>500);
-  for(const g of st.impGrounds) for(let n=1+Math.floor(g.w/900),i=0;i<n;i++) if(st.imps.length<Math.round(st.w/450) && Math.random()<.85)
+  // tratti di strada liberi: il terreno spezzato dagli edifici e dalle scalinate che ci poggiano sopra.
+  // I diavoletti nascono e pattugliano solo qui (prima nascevano dentro i palazzi e ci restavano bloccati).
+  st.impSpans=walkSpans(st).filter(g=>g.w>=220 && g.x>500);
+  for(const g of st.impSpans) for(let n=1+Math.floor(g.w/900),i=0;i<n;i++) if(st.imps.length<Math.round(st.w/450) && Math.random()<.85)
     st.imps.push(newImp(g,g.x+g.w*(i+.5)/n));
   st.barriers=[]; const nb=ri(3,4); for(let k=0;k<40 && st.barriers.length<nb;k++) addBarrier(st);
   // sfondi a parallasse
@@ -343,10 +345,20 @@ function genStreet(st){
   if(st.dome) st.far.push({x:st.w*.22*.5+500,w:340,h:300,kind:'bigdome'});
   st.mid=[]; for(let mx=-200; mx<st.w*.5+2600; mx+=rnd(110,200)){ const w=rnd(90,170),h=rnd(150,300); st.mid.push({x:mx,w,h,win:Array.from({length:20},()=>Math.random())}); }
 }
+function walkSpans(st){
+  const out=[];
+  for(const g of st.grounds){
+    const cuts=st.solids.filter(q=>q.k!=='ground'&&Math.abs(q.y+q.h-GY)<1&&q.x<g.x+g.w&&q.x+q.w>g.x).sort((a,b)=>a.x-b.x);
+    let x=g.x; for(const c of cuts){ if(c.x-x>40) out.push({x,w:c.x-x}); x=Math.max(x,c.x+c.w); }
+    if(g.x+g.w-x>40) out.push({x,w:g.x+g.w-x});
+  }
+  return out;
+}
 function newImp(g,x){ return {x:x??g.x+g.w/2,y:GY,vx:rnd(55,80)*(Math.random()<.5?-1:1),g,alive:true,die:0,respawn:0}; }
 // un diavoletto morto torna dopo un po', lontano dagli occhi di Azaria
 function respawnImp(st,im){
-  for(let k=0;k<20;k++){ const g=pick(st.impGrounds); const x=rnd(g.x+30,g.x+g.w-30);
+  if(!st.impSpans.length) return false;
+  for(let k=0;k<20;k++){ const g=pick(st.impSpans); const x=rnd(g.x+30,g.x+g.w-30);
     if(st===STREETS[S.street] && (Math.abs(x-P.x)<VW*.7)) continue;
     if(st.barriers.some(b=>b.alive&&Math.abs(b.x-x)<40)) continue;
     Object.assign(im,newImp(g,x)); im.kv=undefined; im.kvy=undefined; return true; }
@@ -377,7 +389,7 @@ let S=null,P=null,dying=[],effects=[],keys={};
 const CARRIERA=['souls','luce','ombra','giusti','miseri','ire','turni','rank','benedetti','dannati','indulgenze','pesteVinta','amato'];
 function resetGame(carry){
   P=null; dying=[]; effects=[]; keys={}; judging=null; dlg=null;   // niente stato rimasto dalla partita precedente
-  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,streetT:0,flyHint:false,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0,
+  S={mode:'play',hitstop:0,street:0,strikes:0,souls:0,luce:0,ombra:0,streetT:0,flyHint:false,foes:[],foeT:{crow:rnd(8,14),wisp:rnd(20,30),fake:rnd(30,45)},confuso:0,spawnT:rnd(50,75),time:0,giusti:0,miseri:0,ire:0,turni:0,fade:0,
      rank:0,benedetti:0,dannati:0,indulgenze:0,pesteVinta:false,amato:null,peste:null,helpers:[],ending:null};
   if(carry) for(const k of CARRIERA) S[k]=carry[k]??S[k];
   genWorld();
@@ -401,7 +413,8 @@ function pickTimer(){
   for(let t=80;t<=110;t+=.5) if(ok(t)) return t;
   return null;
 }
-const spawnGap=()=>[[50,75],[45,68],[40,60],[35,52]][S.rank];
+// intervallo fra un respiro e l'altro: 50-75 s, e ogni 20 sentenze giuste arriva 5 secondi prima (minimo 15-25 s)
+const spawnGap=()=>{ const k=5*Math.floor(S.giusti/20); return [Math.max(15,50-k),Math.max(25,75-k)]; };
 // o = {street, x, t, plague}
 function spawnDying(o={}){
   const maxT=o.t??pickTimer(); if(maxT===null) return false;
@@ -459,6 +472,7 @@ function update(dt){
   if(S.streetT>=FLY_AFTER && !S.flyHint){ S.flyHint=true; toast(`Puoi volare sulla città: ${IS_TOUCH?'tasto VOLO':'premi C'}.`); }
   const maxV=300;
   let dir=((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0);
+  S.confuso=Math.max(0,S.confuso-dt); if(S.confuso>0) dir=-dir;   // il fuoco fatuo scambia destra e sinistra
   if(P.stun>0){ P.stun-=dt; dir=0; }
   P.inv=Math.max(0,P.inv-dt); P.dropT=Math.max(0,P.dropT-dt); P.landT=Math.max(0,P.landT-dt); P.hurtT=Math.max(0,P.hurtT-dt);
   // movimento con inerzia: si accelera, si frena, si sbanda girandosi
@@ -494,6 +508,7 @@ function update(dt){
         P.hit.add(im); im.alive=false; im.die=0; im.respawn=rnd(25,45); im.kv=P.facing*280; im.kvy=-320; S.hitstop=.06;
         effects.push({type:'spark',x:im.x,y:im.y-16,t:0,dur:.3,street:S.street});
       }
+      for(const f of S.foes) if(f.alive && !P.hit.has(f) && f.x+16>x0 && f.x-16<x1 && f.y>P.y-100 && f.y<P.y+10){ P.hit.add(f); S.hitstop=.05; hitFoe(f); }
       for(const b of st.barriers) if(b.alive && !P.hit.has(b) && b.x+20>x0 && b.x-20<x1){
         P.hit.add(b); b.hp--; b.hurt=.25; S.hitstop=.05; P.vx-=P.facing*90;
         effects.push({type:'spark',x:b.x-P.facing*14,y:P.y-34,t:0,dur:.3,street:S.street});
@@ -518,22 +533,25 @@ function update(dt){
     const sees=Math.abs(P.x-im.x)<280 && Math.abs(P.y-im.y)<40;
     if(sees) im.vx=Math.sign(P.x-im.x||1)*115*furia; else if(Math.abs(im.vx)>90*furia) im.vx=Math.sign(im.vx)*65*furia;
     im.x+=im.vx*dt;
-    const wall=blockedAt(st,im.x+Math.sign(im.vx)*14,GY-6)||st.barriers.some(b=>b.alive&&Math.abs(b.x-im.x)<30);
+    const wall=st.barriers.some(b=>b.alive&&Math.abs(b.x-im.x)<30&&Math.sign(b.x-im.x)===Math.sign(im.vx));
     if(im.x<im.g.x+16||im.x>im.g.x+im.g.w-16||wall){ im.x-=im.vx*dt; if(!sees||wall) im.vx*=-1; }
     if(Math.abs(im.x-P.x)<(PW/2+12) && P.y>im.y-28 && P.y-PH<im.y){
       if(P.vy>0 && P.y-(im.y-28)<20){ im.alive=false; im.die=0; im.respawn=rnd(25,45); im.kv=0; im.kvy=0; P.vy=-480; toast(pick(['Un diavoletto torna da dove è venuto.','Puf. Zolfo.','Torna nel Malebolge, piccolo.'])); }
       else if(P.inv<=0){ P.vx=(P.x<im.x?-1:1)*330; P.vy=-380; P.stun=.55; P.inv=1.4; P.hurtT=.4; P.atk=false; }
     }
   }
+  updateFoes(dt,st);
   } // fine del movimento a terra (durante il volo si salta)
   // tempo dei morenti: accanto a loro scorre 4 volte più in fretta
   for(const d of dying){
     d.present = d.street===S.street && Math.abs(d.x-P.x)<55 && Math.abs(d.y-P.y)<70;
-    d.t-=dt*(d.present?4:1);
+    d.helper = d.plague ? null : S.helpers.find(h=>!(h.travel>0) && h.street===d.street && Math.abs(h.x-d.x)<55 && Math.abs(h.y-(d.y-30))<80)||null;
+    d.t-=dt*((d.present||d.helper)?4:1);
   }
   if(updateHelpers(dt,st)) return;
   const dead=dying.find(d=>d.t<=0); if(dead){ resolveDeath(dead); return; }
   S.spawnT-=dt;
+  if(!S.peste && dying.length===0) S.spawnT=0;   // la città non resta mai senza un ultimo respiro
   if(S.spawnT<=0) S.spawnT = spawnDying() ? rnd(...spawnGap()) : 3;
   // camera
   VW=W/SC; const target=P.x-VW*.42;
@@ -558,7 +576,7 @@ function updateFly(dt){
     P.vy=-650; P.y+=P.vy*dt; P.x+=P.facing*90*dt; shiftChains(P.facing*90*dt,P.vy*dt); S.fade=Math.min(1,F.t/.8);
     if(F.t>=.9){
       const to=pick(STREETS.map((_,i)=>i).filter(i=>unlocked(i)&&i!==S.street)), st=STREETS[to], x=landingX(st);
-      shiftChains(x-P.x,GY-420-P.y); S.street=to; P.x=x; P.y=GY-420; F.phase=1; F.t=0; S.fade=1;
+      shiftChains(x-P.x,GY-420-P.y); S.street=to; P.x=x; P.y=GY-420; F.phase=1; F.t=0; S.fade=1; S.foes=[];
       VW=W/SC; camX=st.w<VW?(st.w-VW)/2:clamp(P.x-VW*.42,0,st.w-VW); updateHUD(); toast(`Volo sulla città: atterri in ${st.name}.`);
     }
   } else { // atterraggio
@@ -566,11 +584,80 @@ function updateFly(dt){
     if(P.y>=GY){ P.y=GY; P.vy=0; P.onGround=true; P.gliding=false; P.fly=null; P.safe={x:P.x,y:GY}; P.landT=.2; P.inv=.8; S.streetT=0; S.flyHint=false; S.fade=0; }
   }
 }
+/* ---------------- NEMICI DISTRAENTI ----------------
+   corvo: vola alto e si getta in picchiata su Azaria, la sbilancia;
+   fuoco fatuo: la segue lento, se la tocca scambia destra e sinistra per qualche secondo;
+   falso moribondo: un diavolo travestito da morente, con nome e conto alla rovescia finti.
+   Non compare fra gli "Ultimi respiri", sulla mappa o sulle insegne: chi legge l'HUD non si fa ingannare.
+   Vivono solo nella via in cui si trova Azaria e spariscono quando lei cambia via. */
+function freeGroundX(st,x0,x1){
+  for(let k=0;k<30;k++){ const x=rnd(x0,x1);
+    if(x<200||x>st.w-200) continue;
+    if(!st.grounds.some(g=>x>g.x+30&&x<g.x+g.w-30) || blockedAt(st,x,GY-2)) continue;
+    if(st.arches.some(a=>Math.abs(a.x-x)<120) || st.barriers.some(b=>b.alive&&Math.abs(b.x-x)<80)) continue;
+    if(dying.some(d=>d.street===S.street&&Math.abs(d.x-x)<150) || (st.office&&Math.abs(st.office.x-x)<200)) continue;
+    return x; }
+  return null;
+}
+function spawnFoe(type,st){
+  VW=W/SC; const side=Math.random()<.5?-1:1;
+  if(type==='crow') S.foes.push({type,alive:true,die:0,x:side<0?camX-60:camX+VW+60,base:rnd(170,300),y:0,vx:-side*rnd(150,190),vy:0,state:'cruise',cd:rnd(.5,1.5),ph:rnd(0,9)});
+  if(type==='wisp'){ const x=P.x+side*rnd(VW*.35,VW*.5); S.foes.push({type,alive:true,die:0,x,y:rnd(GY-170,GY-90),life:22,ph:rnd(0,9)}); }
+  if(type==='fake'){ const dir=P.facing||1, x=freeGroundX(st,P.x+dir*500,P.x+dir*1100)??freeGroundX(st,P.x-1100,P.x-500); if(x===null) return;
+    const f=Math.random()<.5, maxT=rnd(80,110);
+    S.foes.push({type,alive:true,die:0,x,y:GY,t:maxT*rnd(.55,.85),maxT,present:false,life:{nome:(f?pick(NOMI_F):pick(NOMI_M))+' '+pick(COGNOMI)},
+      cloth:pick(['#5a5f6e','#6b5d55','#4f5d6b','#6a6a5a']),hair:pick(['#2b241f','#6b6058','#b8b2aa','#1a1a1a'])}); }
+}
+function hitFoe(f){
+  if(!f.alive) return;
+  if(f.type==='fake'){ revealFake(f,false); return; }
+  f.alive=false; f.die=0; effects.push({type:'spark',x:f.x,y:f.y,t:0,dur:.3,street:S.street});
+  if(f.type==='wisp') effects.push({type:'release',x:f.x,y:f.y+40,t:0,dur:1.2,street:S.street});
+}
+function revealFake(f,caught){
+  f.alive=false; f.die=0; effects.push({type:'smoke',x:f.x,y:f.y,t:0,dur:1,street:S.street});
+  if(caught){ P.stun=Math.max(P.stun,.6); toast(pick(['Era un diavolo travestito da moribondo. Ti ha fatto perdere tempo.','Ride, e sparisce nello zolfo. Non stava morendo nessuno.','Un falso ultimo respiro. Controlla meglio la lista.']));
+    spawnFoe('wisp',STREETS[S.street]); }
+  else toast('Smascherato: era un diavolo travestito.');
+}
+function hurtAzaria(fromX){ if(P.inv>0||P.fly) return false; P.vx=(P.x<fromX?-1:1)*260; P.vy=-260; P.stun=.35; P.inv=1.1; P.hurtT=.3; P.atk=false; return true; }
+function updateFoes(dt,st){
+  const T=S.foeT, n=k=>S.foes.filter(f=>f.alive&&f.type===k).length;
+  for(const k of ['crow','wisp','fake']) T[k]-=dt;
+  if(T.crow<=0){ T.crow=rnd(10,18); if(n('crow')<2) spawnFoe('crow',st); }
+  if(T.wisp<=0){ T.wisp=rnd(25,40); if(n('wisp')<1) spawnFoe('wisp',st); }
+  if(T.fake<=0){ T.fake=rnd(45,70); if(n('fake')<1 && !S.peste) spawnFoe('fake',st); }
+  const cx=P.x, cy=P.y-35;
+  for(const f of S.foes){
+    if(!f.alive){ f.die+=dt; if(f.type==='crow'){ f.y+=260*dt; } continue; }
+    if(f.type==='crow'){
+      f.ph+=dt*9; f.cd-=dt;
+      if(f.state==='cruise'){ f.x+=f.vx*dt; f.y=f.base+Math.sin(f.ph*.2)*12;
+        if(f.cd<=0 && Math.abs(cx-f.x)<260 && Math.abs(cx-f.x)>60 && Math.sign(cx-f.x)===Math.sign(f.vx)){ const d=Math.hypot(cx-f.x,cy-f.y)||1; f.state='dive'; f.dvx=(cx-f.x)/d*430; f.dvy=(cy-f.y)/d*430; } }
+      else if(f.state==='dive'){ f.x+=f.dvx*dt; f.y+=f.dvy*dt; if(f.y>=cy+10||f.y>GY-20){ f.state='climb'; } }
+      else { f.x+=f.vx*dt*1.2; f.y-=240*dt; if(f.y<=f.base){ f.state='cruise'; f.cd=rnd(2.5,4); } }
+      if(Math.hypot(f.x-cx,f.y-cy)<22){
+        if(P.vy>0 && f.y>P.y-20){ hitFoe(f); P.vy=-420; }
+        else if(hurtAzaria(f.x)){ f.state='climb'; toast(pick(['Un corvo! Ti ha strappato una piuma.','I corvi annusano la morte. E ti scambiano per lei.'])); } }
+      if(f.x<camX-500||f.x>camX+VW+500){ f.alive=false; f.die=9; }
+    } else if(f.type==='wisp'){
+      f.life-=dt; f.ph+=dt; const d=Math.hypot(cx-f.x,cy-f.y)||1;
+      f.x+=(cx-f.x)/d*55*dt+Math.cos(f.ph*2)*20*dt; f.y+=(cy-f.y)/d*55*dt+Math.sin(f.ph*3)*25*dt;
+      if(d<20 && !P.fly){ f.alive=false; f.die=0; S.confuso=3.5; effects.push({type:'release',x:f.x,y:f.y+40,t:0,dur:1,street:S.street});
+        toast('Un fuoco fatuo ti confonde: per qualche secondo destra e sinistra sono scambiate.'); }
+      if(f.life<=0){ f.alive=false; f.die=0; }
+    } else if(f.type==='fake'){
+      f.t-=dt; if(Math.abs(P.x-f.x)<60 && Math.abs(P.y-f.y)<70){ revealFake(f,true); continue; }
+      if(f.t<=0){ f.alive=false; f.die=0; effects.push({type:'smoke',x:f.x,y:f.y,t:0,dur:1,street:S.street}); }
+    }
+  }
+  S.foes=S.foes.filter(f=>f.alive||f.die<.8);
+}
 function nearArch(){ const st=STREETS[S.street]; return st.arches.find(a=>Math.abs(a.x-P.x)<42 && P.onGround && P.y===GY); }
 function enterArch(){
   const a=nearArch(); if(!a||S.mode!=='play') return;
   if(!unlocked(a.to)){ toast(`${STREETS[a.to].name} è riservata al grado di ${RANKS[STREETS[a.to].tier].name}.`); return; }
-  shiftChains(a.toX-P.x,GY-P.y); S.street=a.to; P.x=a.toX; P.y=GY; P.vx=0; P.vy=0; P.safe={x:P.x,y:GY}; S.fade=1; S.streetT=0; S.flyHint=false;
+  shiftChains(a.toX-P.x,GY-P.y); S.street=a.to; P.x=a.toX; P.y=GY; P.vx=0; P.vy=0; P.safe={x:P.x,y:GY}; S.fade=1; S.streetT=0; S.flyHint=false; S.foes=[];
   VW=W/SC; const st=STREETS[S.street]; camX=st.w<VW?(st.w-VW)/2:clamp(P.x-VW*.42,0,st.w-VW);
   updateHUD();
 }
@@ -584,10 +671,10 @@ function verdictFor(d){ const st=STREETS[d.street]; if(d.plague) return {dest:d.
 function resolveDeath(d){
   if(d.present){ openJudgment(d); return; }
   dying=dying.filter(x=>x!==d);
-  // un angelo schiavo accompagna chi Azaria non raggiunge (ma la peste è affar suo)
-  const h=S.helpers[0];
+  // l'angelo schiavo accompagna le anime che ha raggiunto lui (la peste resta affar suo)
+  const h=d.helper;
   if(h && !d.plague){ const v=verdictFor(d); S.souls++; effects.push({type:'soul',x:d.x,y:d.y,t:0,dur:2.6,dest:v.dest,street:d.street});
-    toast(`${h.nome}, l'angelo al tuo servizio, accompagna ${d.life.nome}.`); return; }
+    toast(`${h.nome.split(' ')[0]}, l'angelo al tuo servizio, accompagna ${d.life.nome} (${STREETS[d.street].short}).`); return; }
   effects.push({type:'beam',x:d.x,y:d.y,t:0,dur:3,street:d.street});
   if(d.plague){ S.peste.left--; S.peste.fail=true; }
   strike('late',d);
@@ -620,7 +707,8 @@ function judge(dest){
   S.souls++; const v=verdictFor(d), delta=v.dest-dest;
   if(delta===0 && v.forced==='blessed'){ S.benedetti++; toast(`Un'anima della via benedetta sale in Paradiso. (${S.benedetti}/${BENEDETTI_FINE})`); }
   else if(delta===0 && v.forced==='infernal'){ S.dannati++; toast('La via infernale reclama la sua anima.'); }
-  else if(delta===0){ S.giusti++; toast('Sentenza giusta. Il Cielo approva in silenzio.'); }
+  else if(delta===0){ S.giusti++; toast('Sentenza giusta. Il Cielo approva in silenzio.');
+    if(S.giusti%20===0) toast(`${S.giusti} sentenze giuste: d'ora in poi i respiri arrivano 5 secondi prima.`); }
   else if(delta>0){ S.miseri++; S.luce+=delta; const open=STREETS.filter((_,i)=>unlocked(i)); for(let k=0;k<delta;k++) addBarrier(pick(open)); toast(`Misericordia per chi non la meritava. +${delta} Luce · il Cielo ti mette alla prova: nuove anime-barriera in città.`); }
   else { S.ire++; S.ombra-=delta; toast(`Hai condannato un'anima migliore del suo destino. +${-delta} Ombra.`); }
   if(d.plague){ S.peste.left--; if(delta===0) S.peste.ok++; else S.peste.fail=true; }
@@ -640,23 +728,55 @@ function saveLife(d){
 // Ombra: l'anima diventa un angelo della morte al servizio di Azaria per 666 secondi
 function enslave(d){
   S.ombra-=OMBRA_SCHIAVA; const L=d.life;
-  S.helpers.push({nome:L.nome,f:L.f,street:d.street,t:SCHIAVA_T,x:P.x-40,y:P.y,cd:0});
+  S.helpers.push({nome:L.nome,f:L.f,street:d.street,home:d.street,t:SCHIAVA_T,x:d.x,y:d.y-30,cd:0,face:1,travel:0,target:null});
   effects.push({type:'soul',x:d.x,y:d.y,t:0,dur:2.6,dest:2,street:d.street});
   updateHUD();
   showDialog([['Azaria',`${L.nome}. Non andrai da nessuna parte. Lavorerai per me.`],[L.nome,`Per quanto tempo?`],['Azaria','Seicentosessantasei secondi. Poi vedremo.'],
     [L.nome,'Ho sempre voluto delle ali. Le volevo bianche.']],checkProgress);
 }
+// la via successiva sul percorso più breve fra due vie aperte
+function nextStreet(from,to){
+  const prev={[from]:-1}, q=[from];
+  while(q.length){ const u=q.shift(); if(u===to) break;
+    for(const [a,b] of EDGES){ const v=a===u?b:b===u?a:-1; if(v<0||v in prev||!unlocked(v)) continue; prev[v]=u; q.push(v); } }
+  if(!(to in prev)) return null; let v=to; while(prev[v]!==from && prev[v]!==-1) v=prev[v]; return v;
+}
+// L'angelo schiavo si muove da solo per la città come Azaria: sceglie il morente più urgente
+// che Azaria non sta già raggiungendo, attraversa gli archi, vola sopra ostacoli e barriere,
+// resta accanto all'anima fino all'ultimo respiro e l'accompagna. Abbatte i nemici che incontra.
+function helperTarget(h){
+  const taken=new Set(S.helpers.filter(o=>o!==h&&o.target).map(o=>o.target));
+  return dying.filter(d=>!d.plague && !taken.has(d) && !(d.street===S.street && Math.abs(d.x-P.x)<350)).sort((a,b)=>a.t-b.t)[0]||null;
+}
 function updateHelpers(dt,st){
-  for(const h of S.helpers){
-    h.t-=dt; const tx=P.x-P.facing*(46+S.helpers.indexOf(h)*34), ty=P.y-30+Math.sin(S.time*2+h.t)*6;
-    h.x+=(tx-h.x)*Math.min(1,dt*4); h.y+=(ty-h.y)*Math.min(1,dt*4); h.cd-=dt;
-    if(h.cd<=0) for(const im of st.imps) if(im.alive && Math.abs(im.x-h.x)<90 && Math.abs(im.y-P.y)<60){
-      im.alive=false; im.die=0; im.respawn=rnd(25,45); im.kv=(im.x>h.x?1:-1)*280; im.kvy=-320; h.cd=1.2;
-      effects.push({type:'spark',x:im.x,y:im.y-16,t:0,dur:.3,street:S.street}); break; }
-  }
+  S.helpers.forEach((h,idx)=>{
+    h.t-=dt; h.cd-=dt;
+    if(h.travel>0){ h.travel-=dt; if(h.travel<=0){ h.travel=0; h.street=h.nextS; h.x=h.arrX; h.y=GY-30; } return; }
+    if(!h.target || !dying.includes(h.target) || h.target.plague) h.target=helperTarget(h);
+    const goalStreet=h.target?h.target.street:S.street;
+    let gx,gy;
+    if(goalStreet===h.street){
+      if(h.target){ gx=h.target.x+(h.x<h.target.x?-24:24); gy=h.target.y-30; }
+      else { gx=P.x-P.facing*(46+idx*34); gy=P.y-30+Math.sin(S.time*2+h.t)*6; }
+    } else {
+      const ns=nextStreet(h.street,goalStreet), a=ns===null?null:STREETS[h.street].arches.find(a=>a.to===ns);
+      if(a){ gx=a.x; gy=GY-30; if(Math.abs(h.x-a.x)<14 && Math.abs(h.y-gy)<30){ h.travel=.6; h.nextS=ns; h.arrX=a.toX;
+        if(h.street===S.street) effects.push({type:'dust',x:h.x,y:GY,vx:0,t:0,dur:.4,street:S.street}); return; } }
+      else { gx=h.x; gy=h.y; }
+    }
+    const dx=gx-h.x, sp=(h.target?320:420)*dt; h.x+=Math.sign(dx)*Math.min(Math.abs(dx),sp); h.y+=(gy-h.y)*Math.min(1,dt*3);
+    if(Math.abs(dx)>2) h.face=Math.sign(dx);
+    // abbatte diavoletti e nemici vicini, nella sua via
+    if(h.cd<=0){ const hs=STREETS[h.street];
+      for(const im of hs.imps) if(im.alive && Math.abs(im.x-h.x)<90 && Math.abs(im.y-(h.y+30))<70){
+        im.alive=false; im.die=0; im.respawn=rnd(25,45); im.kv=(im.x>h.x?1:-1)*280; im.kvy=-320; h.cd=1.2;
+        effects.push({type:'spark',x:im.x,y:im.y-16,t:0,dur:.3,street:h.street}); break; }
+      if(h.street===S.street) for(const f of S.foes) if(f.alive && f.type!=='fake' && Math.hypot(f.x-h.x,f.y-h.y)<90){ hitFoe(f); h.cd=1.2; break; }
+    }
+  });
   const done=S.helpers.find(h=>h.t<=0); if(!done) return false;
   S.helpers=S.helpers.filter(h=>h!==done);
-  const hs=STREETS[done.street]; hs.infernal=true; hs.blessed=false;
+  const hs=STREETS[done.home]; hs.infernal=true; hs.blessed=false;
   showDialog([[done.nome,'Il mio tempo è finito. Torno da dove vengo.'],[done.nome,`E porto con me ${hs.name}. Da stanotte è nostra.`],
     ['Raziel',`${hs.name} è diventata infernale. Ne mancano ${Math.max(0,INFERNALI_FINE-infernali())} perché la città sia sua, Azaria.`]],checkProgress);
   return true;
@@ -812,7 +932,7 @@ function updateLiveHUD(dt){
   $('tFly').classList.toggle('hidden',fr<1||!!P.fly);
   hudT-=dt; if(hudT>0) return; hudT=.2;
   const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
-  $('helpers').innerHTML=S.helpers.map(h=>`<div class="d"><span>◆ ${h.nome.split(' ')[0]} <em>· al tuo servizio</em></span><b>${mmss(Math.max(0,h.t))}</b></div>`).join('');
+  $('helpers').innerHTML=S.helpers.map(h=>`<div class="d"><span>◆ ${h.nome.split(' ')[0]} <em>· ${STREETS[h.street].short}${h.target?' → '+h.target.life.nome.split(' ')[0]:''}</em></span><b>${mmss(Math.max(0,h.t))}</b></div>`).join('');
   $('dying').innerHTML='<div style="color:var(--dim);font-size:13px">Ultimi respiri</div>'+dying.slice().sort((a,b)=>a.t-b.t).map(d=>{
     const u=1-d.t/d.maxT; return `<div class="d"><span>${d.present?'◈ ':''}${d.life.nome.split(' ')[0]} <em>· ${STREETS[d.street].short}${d.street===S.street?' (qui)':''}</em></span><b style="color:${urgColor(u)}">${Math.ceil(d.t)}s</b></div>`; }).join('');
 }
@@ -1050,7 +1170,8 @@ function drawWorld(st,t){
   for(const im of st.imps) if((im.alive||im.die<.6)&&im.x>vx0&&im.x<vx1) drawImp(im,t);
   // Azaria
   if(!(P.inv>0 && Math.floor(t*14)%2)) drawAzaria(P.x,P.y,P.facing,P.pose,t,{hair:P.hair,tail:P.tail,wings:P.gliding,shadow:P.onGround?1:.6});
-  for(const h of S.helpers) drawHelper(h,t);
+  for(const f of S.foes) drawFoe(f,t);
+  for(const h of S.helpers) if(h.street===S.street && !(h.travel>0)) drawHelper(h,t);
   drawEffects(t);
   for(const d of dying) if(d.street===S.street) drawDyingOverlay(d,t);
   if(nearOffice() && S.mode==='play'){ ctx.fillStyle='rgba(230,238,248,.9)'; ctx.font='italic 600 17px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText((IS_TOUCH?'ARCO  ':'X  ')+'Ufficio Indulgenze', P.x, P.y-82); }
@@ -1088,8 +1209,26 @@ function drawSaved(v,t){
 }
 function drawHelper(h,t){
   ctx.globalCompositeOperation='lighter'; const g=ctx.createRadialGradient(h.x,h.y-20,0,h.x,h.y-20,36); g.addColorStop(0,'rgba(150,40,40,.35)'); g.addColorStop(1,'rgba(150,40,40,0)'); ctx.fillStyle=g; ctx.fillRect(h.x-36,h.y-56,72,72); ctx.globalCompositeOperation='source-over';
-  drawAngelAt(h.x,h.y,P.facing,t+h.t,{alpha:.72,wings:true,air:true,scale:.85});
-  ctx.fillStyle='rgba(185,176,216,.75)'; ctx.font='italic 12px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText('◆ '+h.nome.split(' ')[0],h.x,h.y-62);
+  drawAngelAt(h.x,h.y+30,h.face||1,t+h.t,{alpha:.75,wings:true,air:true,scale:.9});
+  ctx.fillStyle='rgba(185,176,216,.75)'; ctx.font='italic 12px "Cormorant Garamond",Georgia'; ctx.textAlign='center'; ctx.fillText('◆ '+h.nome.split(' ')[0],h.x,h.y-36);
+}
+function drawFoe(f,t){
+  if(f.type==='fake'){ if(f.alive){ drawDying(f,t); drawDyingOverlay(f,t); } return; }
+  const k=f.alive?0:Math.min(1,f.die/.8); if(k>=1) return;
+  ctx.save(); ctx.globalAlpha=1-k;
+  if(f.type==='crow'){ const dir=f.state==='dive'?Math.sign(f.dvx||1):Math.sign(f.vx||1), fl=Math.sin(f.ph*1.4)*(f.state==='dive'?2:9);
+    ctx.translate(f.x,f.y); ctx.scale(dir,1); if(f.state==='dive') ctx.rotate(.5); if(!f.alive) ctx.rotate(f.die*8);
+    ctx.fillStyle='#0b0b10'; ell(0,0,11,5); ctx.beginPath(); ctx.arc(9,-2,4,0,7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(12,-2); ctx.lineTo(18,0); ctx.lineTo(12,1); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(-18,-3); ctx.lineTo(-17,4); ctx.fill();
+    for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(-3,0); ctx.quadraticCurveTo(-8,-14*s*0+(-fl*s),-20,-10-fl); ctx.lineTo(-6,2); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle='rgba(240,150,60,.9)'; ell(10,-3,1.2,1.2); }
+  else if(f.type==='wisp'){ const p=.75+.25*Math.sin(t*6+f.ph);
+    ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<5;i++){ const g=ctx.createRadialGradient(f.x-i*4*Math.cos(f.ph),f.y+i*5,0,f.x-i*4*Math.cos(f.ph),f.y+i*5,14-i*2); g.addColorStop(0,`rgba(140,240,200,${.5*p/(i+1)})`); g.addColorStop(1,'rgba(140,240,200,0)'); ctx.fillStyle=g; ctx.fillRect(f.x-20,f.y-20+i*5,40,40); }
+    const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,22); g.addColorStop(0,`rgba(220,255,240,${.95*p})`); g.addColorStop(.3,`rgba(120,230,190,${.55*p})`); g.addColorStop(1,'rgba(120,230,190,0)'); ctx.fillStyle=g; ctx.fillRect(f.x-22,f.y-22,44,44);
+    ctx.globalCompositeOperation='source-over'; }
+  ctx.restore();
 }
 function drawGround(st,s,vx0,vx1){
   const g=ctx.createLinearGradient(0,s.y,0,s.y+120); g.addColorStop(0,`hsl(${st.hue},10%,24%)`); g.addColorStop(1,`hsl(${st.hue},14%,10%)`);
@@ -1205,6 +1344,8 @@ function drawEffects(t){
       ctx.fillStyle=`rgba(255,170,80,${.8*(1-k)})`; ell(e.x,e.y,6*(1-k)+2,6*(1-k)+2); }
     if(e.type==='release'){ for(let i=0;i<9;i++){ const y=e.y-40-k*300-i*24, x=e.x+Math.sin(k*6+i*1.9)*20; ctx.globalCompositeOperation='lighter';
         const g=ctx.createRadialGradient(x,y,0,x,y,14); g.addColorStop(0,`rgba(210,225,250,${.6*(1-k)})`); g.addColorStop(1,'rgba(210,225,250,0)'); ctx.fillStyle=g; ctx.fillRect(x-14,y-14,28,28); ctx.globalCompositeOperation='source-over'; } }
+    if(e.type==='smoke'){ for(let i=0;i<7;i++){ ctx.fillStyle=`rgba(${70+i*8},40,40,${.5*(1-k)})`; ell(e.x+Math.cos(i*.9)*k*30,e.y-20-k*40-Math.sin(i*1.3)*k*20,8+k*14,6+k*10); }
+      if(k<.5){ ctx.fillStyle=`rgba(240,150,60,${1-k*2})`; ell(e.x-4,e.y-22,2,1.4); ell(e.x+4,e.y-22,2,1.4); } }
     if(e.type==='dust'){ ctx.fillStyle=`rgba(150,160,175,${.35*(1-k)})`; ell(e.x+e.vx*k,e.y-3-k*6,4+k*9,2+k*4); }
     if(e.type==='splash'){ ctx.fillStyle=`rgba(180,210,240,${.7*(1-k)})`; for(let i=0;i<10;i++) ctx.fillRect(e.x+Math.cos(i)*k*40,e.y-Math.sin(i*1.3+1)*k*60+k*k*40,3,3); }
     if(e.type==='beam'){ const a=k<.15?k/.15:1-(k-.15)/.85;
@@ -1227,6 +1368,7 @@ function drawScreenFX(t){
   ctx.fillStyle='rgba(190,200,215,.35)'; for(const a of ash){ a.y+=a.v*.016; a.x+=Math.sin(t+a.ph)*.2; if(a.y>H){a.y=-5;a.x=rnd(0,W);} ctx.fillRect(a.x,a.y,a.s,a.s); }
   const cur=STREETS[S.street];
   if(cur.infernal){ ctx.fillStyle='rgba(170,40,20,.14)'; ctx.fillRect(0,0,W,H); }
+  if(S.confuso>0){ ctx.fillStyle=`rgba(120,230,190,${.08+.05*Math.sin(t*8)})`; ctx.fillRect(0,0,W,H); }
   else if(cur.blessed){ ctx.fillStyle='rgba(232,201,122,.07)'; ctx.fillRect(0,0,W,H); }
   if(S.peste){ ctx.fillStyle=`rgba(150,165,70,${.08+.03*Math.sin(t*.7)})`; ctx.fillRect(0,0,W,H); }
   const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.55)'); ctx.fillStyle=v; ctx.fillRect(0,0,W,H);
@@ -1251,6 +1393,7 @@ function drawMinimap(t){
     ctx.fillStyle=cur?'#e8eef6':op?`hsl(${st.hue},20%,35%)`:'rgba(70,75,88,.6)'; ctx.beginPath(); ctx.arc(x,y,cur?6:4.5,0,7); ctx.fill();
     if(cur){ ctx.strokeStyle=`rgba(232,238,246,${.4+.3*Math.sin(t*4)})`; ctx.beginPath(); ctx.arc(x,y,10,0,7); ctx.stroke(); }
     ctx.fillStyle='rgba(200,210,225,.75)'; ctx.font=`${sm?9:11}px Georgia`; ctx.textAlign='center'; ctx.globalAlpha=op?1:.4; ctx.fillText(st.short,x,y+(y>y0+h/2?16*k:-9*k)); ctx.globalAlpha=1;
+    S.helpers.filter(h=>h.street===i).forEach((h,k)=>{ ctx.fillStyle='#b9b0d8'; star(x-10-k*7,y-6,4); });
     const ds=dying.filter(d=>d.street===i); ds.forEach((d,k)=>{ const u=1-d.t/d.maxT; ctx.fillStyle=urgColor(u); ctx.beginPath(); ctx.arc(x+10+k*7,y-6,3+(u>.75?Math.sin(t*12):0),0,7); ctx.fill(); }); });
 }
 function renderGiudecca(T){
