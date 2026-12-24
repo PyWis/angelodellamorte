@@ -1794,7 +1794,8 @@ $('startBtn').addEventListener('click',()=>{
 $('restartBtn').addEventListener('click',()=>{
   if(new Date()<endEnd) return; // tre secoli sono tre secoli (e 999 anni sono 999 anni)
   clearInterval(luciTimer); $('endcard').classList.add('hidden'); $('luciline').classList.add('hidden');
-  ['hud','powers','help','pauseBtn'].forEach(i=>$(i).classList.remove('hidden')); const k=S.ending; resetGame(S); if(k==='ferie') S.benedetti=0; // le ferie si ricominciano da capo, il resto della carriera resta setTouch(true); toast(`${ENDINGS_BACK[k]}. Si ricomincia, e il Cielo si ricorda di te.`);
+  ['hud','powers','help','pauseBtn'].forEach(i=>$(i).classList.remove('hidden')); const k=S.ending; resetGame(S); if(k==='ferie') S.benedetti=0; // le ferie si ricominciano da capo, il resto della carriera resta
+  setTouch(true); toast(`${ENDINGS_BACK[k]}. Si ricomincia, e il Cielo si ricorda di te.`);
 });
 resize(); checkRotate(); requestAnimationFrame(frame);
 </script>
